@@ -106,6 +106,21 @@ func _run() -> void:
 	var player2_time: float = race.player_times[1]
 	race.recover(1)
 	check(race.player_times[1] == player2_time + 3 and race.player_times[0] == player1_time, "recovery penalty belongs only to the recovering player")
+	var hud: Node = scene.get_node("HUD")
+	for i in [1, 0]:
+		var tracker: Node = race.player_trackers[i]
+		tracker.has_started = true
+		tracker.current_lap = race.max_laps - 2
+		tracker.lap_travel = 0.99
+		tracker.rebase(0.99)
+		tracker.sample(0.01)
+		race.announcement.emit("SALMON! / +1 TURBO")
+		await frames(2)
+		check(hud.split_readouts[i].final_lap.is_visible_in_tree(), "crossing onto the last lap shows that player's banner")
+		if i == 1:
+			check(not hud.split_readouts[0].final_lap.visible, "the other player waits for their own crossing")
+	await frames(185)
+	check(not hud.split_readouts[0].final_lap.visible and not hud.split_readouts[1].final_lap.visible, "final lap banners expire during racing")
 	# Validate independent finish lifecycle without waiting for a full circuit.
 	race.player_trackers[0].current_lap = 3
 	race._human_lap(0, 3)

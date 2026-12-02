@@ -10,6 +10,8 @@ var hazards: Node3D
 var estimated_finishes: Dictionary = {}
 var state := RaceState.MENU
 var resume_state := RaceState.RACING
+const FINAL_LAP_NOTICE_SECONDS := 3.0
+var final_lap_notice_until: Array[float] = [0.0, 0.0]
 var max_laps := 3
 var race_time := 0.0
 var lap_start := 0.0
@@ -129,6 +131,7 @@ func start() -> void:
 	countdown_number = 4
 	race_time = 0.0
 	elapsed_time = 0.0
+	final_lap_notice_until.fill(0.0)
 	finish_order.clear()
 	finish_times.clear()
 	estimated_finishes.clear()
@@ -236,8 +239,13 @@ func _human_lap(index: int, number: int) -> void:
 			race_finished.emit(player_times[0])
 		else:
 			announcement.emit("PLAYER %d FINISHED!  OTHER PLAYER STILL RACING" % (index + 1))
+	elif number == max_laps - 1:
+		final_lap_notice_until[index] = elapsed_time + FINAL_LAP_NOTICE_SECONDS
 	else:
-		announcement.emit(("P%d  /  " % (index + 1) if players.size() == 2 else "") + ("FINAL LAP" if number == max_laps - 1 else "LAP %d COMPLETE" % number))
+		announcement.emit(("P%d  /  " % (index + 1) if players.size() == 2 else "") + "LAP %d COMPLETE" % number)
+
+func showing_final_lap(index: int) -> bool:
+	return state == RaceState.RACING and elapsed_time < final_lap_notice_until[index] and players[index] not in finish_order
 
 func recover(index: int = 0) -> void:
 	if state != RaceState.RACING or players[index] in finish_order:

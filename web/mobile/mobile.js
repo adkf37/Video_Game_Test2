@@ -148,6 +148,8 @@ addEventListener('message', event => {
   $('#bone-note').textContent = !data.bone ? 'Find one' : data.target ? 'Throw!' : 'Get closer';
   $('#boost').disabled = data.turbo_charges <= 0 || data.state !== 2;
   $('#countdown').textContent = data.state === 1 ? data.countdown : '';
+  $('#final-lap').hidden = !data.final_lap_notice;
+  $('#toast').hidden = !!data.final_lap_notice;
   $('#toast').textContent = data.toast.replaceAll(' / ', ' · ');
   $('#mute').textContent = data.muted ? 'Sound off' : 'Sound on';
   $('#camera').textContent = data.camera ? 'Chase view' : 'Musher view';

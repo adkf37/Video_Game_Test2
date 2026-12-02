@@ -25,6 +25,7 @@ var result_time: Label
 var result_details: Label
 var record_label: Label
 var audio_label: Label
+var final_lap_banner: Label
 var toast: Label
 var toast_remaining := 0.0
 var last_state := -1
@@ -214,10 +215,21 @@ func _build_race() -> void:
 	_label(race_panel, "SHIFT drift   F boost   E throw bone   R recover   C view   ESC pause", Vector2(365, 665), 13, INK)
 	countdown_label = _label(race_panel, "", Vector2(300, 230), 100, INK, Vector2(680, 160))
 	countdown_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	final_lap_banner = _final_lap_banner(race_panel, 148)
 	toast = _label(race_panel, "", Vector2(280, 177), 32, INK, Vector2(720, 60))
 	toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	audio_label = _label(root, "", Vector2(440, 14), 12, INK, Vector2(400, 30))
 	audio_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+func _final_lap_banner(parent: Control, y: float) -> Label:
+	var banner := _label(parent, "FINAL LAP", Vector2(520, y), 32, CREAM, Vector2(240, 56))
+	banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var style := _style(INK, 10)
+	style.border_width_bottom = 4
+	style.border_color = CORAL
+	banner.add_theme_stylebox_override("normal", style)
+	banner.hide()
+	return banner
 
 func _build_pause() -> void:
 	pause_panel = _group()
@@ -317,7 +329,8 @@ func _process(delta: float) -> void:
 	audio_label.text = ("M  /  SOUND OFF" if GameState.muted else "M  /  SOUND ON") + "     -  +  /  VOLUME %d%%" % roundi(GameState.volume * 100)
 	if not pause_panel.visible:
 		toast_remaining -= delta
-	toast.visible = toast_remaining > 0
+	final_lap_banner.visible = manager.showing_final_lap(0)
+	toast.visible = toast_remaining > 0 and not final_lap_banner.visible
 	status_label.text = ""
 	if manager.state == manager.RaceState.RACING:
 		var forward := -sled.global_basis.z
@@ -359,13 +372,15 @@ func _build_split() -> void:
 		_label(split_panel, controls, Vector2(320, y + 327), 12, INK, Vector2(930, 25))
 		var message := _label(split_panel, "", Vector2(290, y + 113), 52, INK, Vector2(700, 100))
 		message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		split_readouts.append({"lap": lap, "time": time, "view": view, "speed": speed, "boost": boost, "energy": energy, "hint": hint, "status": status, "message": message})
+		var banner := _final_lap_banner(split_panel, y + 22)
+		split_readouts.append({"final_lap": banner, "lap": lap, "time": time, "view": view, "speed": speed, "boost": boost, "energy": energy, "hint": hint, "status": status, "message": message})
 
 func _update_split() -> void:
 	for i in range(manager.players.size()):
 		var player: Node = manager.players[i]
 		var fields := split_readouts[i]
 		var done: bool = player in manager.finish_order
+		fields.final_lap.visible = manager.showing_final_lap(i)
 		fields.lap.text = "%d / 4    LAP %d / 3" % [manager.player_position(i), mini(manager.player_trackers[i].current_lap + 1, 3)]
 		fields.time.text = GameState.time_text(manager.player_times[i])
 		fields.view.text = "MUSHER VIEW" if GameState.camera_modes[i] == 1 else "CHASE VIEW"

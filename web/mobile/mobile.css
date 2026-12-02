@@ -10,3 +10,4 @@
 @media(orientation:landscape) and (max-width:700px){.steer-button{width:60px}.action{width:65px}.handling-button{min-width:56px}.driving-controls{gap:10px;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right))}}
 
 #energy{height:9px;width:60px;background:#001F3F;accent-color:#001F3F}.boost.low-turbo{background:#ffc857}.boost small{font-weight:bold}
+#final-lap{position:absolute;top:21%;left:50%;transform:translateX(-50%);padding:6px 20px;border-radius:8px;border-bottom:3px solid #ed8668;background:var(--ink);color:var(--cream);font-size:clamp(18px,5vh,28px);font-weight:bold;letter-spacing:.06em;pointer-events:none}

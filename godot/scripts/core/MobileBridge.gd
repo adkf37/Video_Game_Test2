@@ -127,6 +127,7 @@ func snapshot() -> Dictionary:
 		"breed": settings.breed, "sled_style": settings.sled_style, "volume": settings.volume,
 		"best_time": settings.time_text(settings.best_time) if settings.best_time > 0 else "",
 		"ready": true, "state": manager.state, "speed": roundi(player.get_speed_kph()),
+		"final_lap_notice": manager.showing_final_lap(0),
 		"lap": mini(manager.current_lap + 1, manager.max_laps), "laps": manager.max_laps,
 		"place": manager.player_position(), "time": settings.time_text(manager.race_time),
 		"turbo_charges": player.turbo_charges, "boosting": player.boosting, "offroad": player.offroad, "bone": player.has_bone, "target": target != null,

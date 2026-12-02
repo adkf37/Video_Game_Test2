@@ -22,11 +22,16 @@ func _run() -> void:
 	bridge.command({"type": "input", "steer": 0})
 	race.countdown = 0.01
 	Engine.time_scale = 4
+	var saw_final_lap := false
+	var early_notice := false
 	var maximum := 0.0
 	for tick in range(6000):
 		await physics_frame
 		if race.state == race.RaceState.FINISHED:
 			break
+		if bridge.snapshot().final_lap_notice:
+			saw_final_lap = true
+			early_notice = early_notice or race.current_lap != race.max_laps - 1
 		var near := track.nearest(race.sled.position)
 		maximum = maxf(maximum, near.distance)
 		var goal := track.frame_at(near.progress + 10.0 / track.total_length).origin
@@ -36,7 +41,7 @@ func _run() -> void:
 		direction.y = 0
 		var steer := clampf(-forward.signed_angle_to(direction.normalized(), Vector3.UP) * 2.5, -1, 1)
 		bridge.command({"type": "input", "steer": steer})
-	var success: bool = race.state == race.RaceState.FINISHED and race.current_lap == 3
+	var success: bool = race.state == race.RaceState.FINISHED and race.current_lap == 3 and saw_final_lap and not early_notice and not bridge.snapshot().final_lap_notice
 	print("MOBILE DRIVE RESULT: ", success, " laps=", race.current_lap, " max_offset=", maximum, " time=", race.race_time)
 	scene.queue_free()
 	bridge.queue_free()
