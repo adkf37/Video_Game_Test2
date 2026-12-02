@@ -27,7 +27,7 @@ const PANT := preload("res://assets/audio/dog_pant.ogg")
 const GLIDE := preload("res://assets/audio/runner_glide.ogg")
 const SCRAPE := preload("res://assets/audio/runner_scrape.ogg")
 const ROUGH := preload("res://assets/audio/runner_rough.ogg")
-const DOG_REACTIONS := {"go": "chorus", "boost": "yip", "pickup": "yip", "crash": "bark", "coconut": "yelp",
+const DOG_REACTIONS := {"go": "chorus", "pickup": "yip", "crash": "bark", "coconut": "yelp",
 	"final_lap": "howl", "finish": "chorus_howl", "overtake": "yip"}
 const SPEED_OF_SOUND := 343.0
 var music := AudioStreamPlayer.new()
@@ -250,9 +250,6 @@ func _update_foley(delta: float, state: int, paused: bool) -> void:
 		var target := lerpf(AudioMix.RIVAL_GLIDE_QUIET_DB, AudioMix.RIVAL_GLIDE_LOUD_DB, sqrt(norm)) if moving and not paused and norm > 0.02 else AudioMix.SILENT
 		_fade(entry.player, AudioMix.level("rivals", target), delta, snap)
 		entry.player.pitch_scale = (AudioMix.RIVAL_PITCH.x + AudioMix.RIVAL_PITCH.y * norm) * _doppler(rival)
-		if rival.boosting and not entry.boosting:
-			event_at("boost", rival.global_position)
-		entry.boosting = rival.boosting
 
 # Pitch shift from the rival's speed toward or away from the listener.
 func _doppler(source: Node3D) -> float:
@@ -289,7 +286,7 @@ func _make_rival_foley(rival: Node3D) -> Dictionary:
 	player.max_distance = AudioMix.RIVAL_MAX_DISTANCE
 	if enabled:
 		player.play()
-	return {"player": player, "boosting": false}
+	return {"player": player}
 
 func _check_places() -> void:
 	if manager.elapsed_time < 5.0:
@@ -355,9 +352,10 @@ func event(kind: String, player_index: int = 0) -> void:
 	if GameState.muted or get_tree().paused or not SOUNDS.has(kind):
 		return
 	var key := kind + str(player_index)
-	if cooldowns.has(key):
-		return
-	cooldowns[key] = _cooldown(kind)
+	if kind != "boost":
+		if cooldowns.has(key):
+			return
+		cooldowns[key] = _cooldown(kind)
 	effect_count += 1
 	duck = 0.4
 	_dog_reaction(kind, player_index)
@@ -375,9 +373,10 @@ func event_at(kind: String, position: Vector3) -> void:
 	if GameState.muted or get_tree().paused or not SOUNDS.has(kind):
 		return
 	var key := kind + "_at"
-	if cooldowns.has(key):
-		return
-	cooldowns[key] = _cooldown(kind)
+	if kind != "boost":
+		if cooldowns.has(key):
+			return
+		cooldowns[key] = _cooldown(kind)
 	effect_count += 1
 	if not enabled:
 		return
@@ -392,7 +391,7 @@ func _cooldown(kind: String) -> float:
 		return 0.24
 	if kind == "overtake":
 		return 3.0
-	return 1.5 if kind in ["boost", "speed", "warning"] else 0.12
+	return 1.5 if kind in ["speed", "warning"] else 0.12
 
 func cue(frequency: float, _duration: float) -> void:
 	if frequency < 800:

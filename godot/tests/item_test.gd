@@ -96,6 +96,60 @@ func _run() -> void:
 	check(p2.distraction_time == 0 and not p2.bone_pending, "restart clears pending and active distractions")
 	race.state = race.RaceState.RACING
 	var npc: CharacterBody3D = race.rivals[0]
+	for racer in get_nodes_in_group("racers"):
+		check(racer.turbo_charges == 3, "every racer starts with three turbos")
+		racer.global_position = Vector3(500, 0, 500)
+
+	var food: Dictionary = items.pickups.filter(func(p: Dictionary) -> bool: return p.food)[0]
+	npc.global_position = food.home - Vector3.UP
+	items._physics_process(0.1)
+	check(food.node.visible and npc.turbo_charges == 3, "a full team leaves salmon for another racer")
+	npc.turbo_charges = 2
+	npc.has_bone = true
+	items._physics_process(0.1)
+	check(npc.turbo_charges == 3 and npc.has_bone and not food.node.visible, "an NPC carrying a bone can collect one turbo")
+	npc.global_position = Vector3(500, 0, 500)
+	items._physics_process(11)
+	check(food.node.visible, "salmon respawns for the next team")
+
+	p1.set_physics_process(true)
+	for expected_stock in [2, 1, 0]:
+		p1.reset_to(frame)
+		Input.action_press("p1_boost")
+		await frames(4)
+		check(p1.turbo_charges == expected_stock and p1.boosting and p1.visual.food_rod.visible, "one press spends one charge and raises the fishing rod")
+		check(p1.current_speed > 0, "turbo starts the team from rest without a throttle input")
+		p1.receive_impact(Vector3.RIGHT)
+		p1.hit_hazard("coconut")
+		var lure_stayed_out := true
+		for tick in range(175):
+			await physics_frame
+			lure_stayed_out = lure_stayed_out and p1.boosting and p1.visual.food_rod.visible
+		check(lure_stayed_out, "the salmon stays ahead of the team through a bump and a hazard for the full boost")
+		await frames(4)
+		check(p1.turbo_charges == expected_stock and not p1.boosting and not p1.visual.food_rod.visible, "holding turbo cannot spend a second charge")
+		Input.action_release("p1_boost")
+		await frames(2)
+	race.recover()
+	p1.reset_to(frame)
+	Input.action_press("p1_boost")
+	await frames(4)
+	check(not p1.boosting and p1.turbo_charges == 0, "recovery and elapsed time cannot refill turbo")
+	Input.action_release("p1_boost")
+	p1.set_physics_process(false)
+	p1.global_position = food.home - Vector3.UP
+	items._physics_process(0.1)
+	check(p1.turbo_charges == 1 and p2.turbo_charges == 3, "salmon restores one charge only to the collecting player")
+	await frames(2)
+	p1.set_physics_process(true)
+	Input.action_press("p1_boost")
+	await frames(4)
+	check(p1.boosting and p1.turbo_charges == 0, "collected salmon powers another boost")
+	Input.action_release("p1_boost")
+	p1.set_physics_process(false)
+	race.restart()
+	check(p1.turbo_charges == 3 and not p1.visual.food_rod.visible and food.node.visible, "rematch restocks food and stows the rod")
+	race.state = race.RaceState.RACING
 	var roadside := track.frame_at(0.35)
 	roadside.origin += roadside.basis.x * (track.half_width + 8)
 	roadside.origin.y = track.ground_height(roadside.origin)

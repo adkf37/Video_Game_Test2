@@ -48,6 +48,19 @@ static func beam(parent: Node3D, from: Vector3, to: Vector3, thickness: float, m
 	item.basis = Basis.looking_at(direction, up)
 	return item
 
+# Salmon silhouette shared by the trail pickup and the musher's fishing line.
+static func make_salmon() -> Node3D:
+	var fish := Node3D.new()
+	var scales := material(Color("#f0795b"))
+	var fins := material(Color("#ad4338"))
+	var eye := material(Color("#192f3a"))
+	ellipsoid(fish, Vector3.ZERO, Vector3(1.22, 0.58, 0.42), scales)
+	for side: float in [-1, 1]:
+		var fin := ellipsoid(fish, Vector3(-0.65, side * 0.13, 0), Vector3(0.45, 0.18, 0.12), fins)
+		fin.rotation.z = -side * 0.65
+		ellipsoid(fish, Vector3(0.36, 0.08, side * 0.16), Vector3.ONE * 0.09, eye)
+	return fish
+
 static func add_grain(mat: StandardMaterial3D) -> void:
 	var picture := Image.create(64, 64, false, Image.FORMAT_RGB8)
 	var random := RandomNumberGenerator.new()

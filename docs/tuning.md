@@ -12,7 +12,7 @@ Movement and contact constants live in `godot/scripts/vehicle/SledTuning.gd`. Ga
 | Normal / drift grip | 7 / 1.8 per second |
 | Drift turn multiplier | 1.3 |
 | First / second cut additional deceleration | 8 / 32 m/s squared |
-| Boost drain / recharge | 38 / 13 per second |
+| Turbo capacity / duration | 3 charges / 3 seconds |
 | Recovery penalty | 3 seconds |
 | Bounce restitution | 0.6 |
 | Pair collision cooldown | 0.3 seconds |
@@ -21,7 +21,7 @@ Movement and contact constants live in `godot/scripts/vehicle/SledTuning.gd`. Ga
 | Bone targeting range / flight | 26 m / 0.55 seconds |
 | Bone chase / protection after chase | 1 / 4 seconds |
 | Pickup respawn / inventory capacity | 10 seconds / 1 bone |
-| Pickups per track / collection radius | 3 / 1.9375 m |
+| Pickups per track / collection radius | 3 bones and 3 salmon / 1.9375 m |
 | Obstacle delay / hazard immunity | 1 / 3 seconds |
 
 Drive momentum and impact momentum are separate so steering cannot immediately erase a hit. Both sleds receive opposite impulses; separating contacts are ignored. Finished and inactive sleds do not block the pack. Breeds and sled styles are cosmetic.

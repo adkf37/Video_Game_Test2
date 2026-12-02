@@ -10,7 +10,6 @@ var pace_rank := 0
 var lap_tracker: Node
 var finished := false
 var boost_wait := 5.0
-var boost_left := 0.0
 var stuck_time := 0.0
 var recovery_count := 0
 var attack_wait := 3.0
@@ -36,9 +35,7 @@ func _ready() -> void:
 func reset_race() -> void:
 	finished = false
 	lap_tracker.reset(-0.018)
-	boost_energy = 100.0
 	boost_wait = 8.0 - pace_rank * 1.5
-	boost_left = 0.0
 	stuck_time = 0.0
 	recovery_count = 0
 	attack_wait = 5.0 - pace_rank
@@ -90,9 +87,8 @@ func drive_controls(delta: float) -> Dictionary:
 		throttle = minf(throttle, 0.6)
 	boost_wait -= delta
 	attack_wait -= delta
-	boost_left = maxf(0.0, boost_left - delta)
-	if boost_wait <= 0 and boost_energy > 60 and absf(angle) < 0.10 and bend < 0.15 and not offroad and not blocked and impact_velocity.length() < 2:
-		boost_left = 0.6 + GameState.difficulty * 0.4
+	var use_turbo := boost_wait <= 0 and turbo_charges > 0 and not boosting and absf(angle) < 0.10 and bend < 0.15 and not offroad and not blocked and impact_velocity.length() < 2
+	if use_turbo:
 		boost_wait = (15.0 - GameState.difficulty * 3 + grid_index) / RaceCatalog.CHALLENGE_MULTIPLIER
 	stuck_time = stuck_time + delta if current_speed < 1.0 or offroad else 0.0
 	if stuck_time > 4.0:
@@ -106,7 +102,7 @@ func drive_controls(delta: float) -> Dictionary:
 	if attack:
 		attack_wait = (RaceCatalog.NPC_ATTACK_INTERVAL[GameState.difficulty] + grid_index * 0.5) / RaceCatalog.CHALLENGE_MULTIPLIER
 	return {"throttle": throttle, "steer": steer, "drift": false,
-		"boost": boost_left > 0 and absf(angle) < 0.25 and not blocked,
+		"boost": use_turbo,
 		"throw_item": attack}
 
 func _lap_completed(number: int) -> void:

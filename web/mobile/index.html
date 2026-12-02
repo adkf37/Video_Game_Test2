@@ -27,7 +27,7 @@
         <label>Dogs<select id="breed"><option value="0">4 huskies</option><option value="1">8 corgis</option><option value="2">2 mastiffs</option><option value="3">12 Chihuahuas</option></select></label>
         <label>Sled<select id="sled_style"><option value="0">Standard wood</option><option value="1">Carbon racer</option><option value="2">Chocolate</option><option value="3">King's throne</option></select></label>
       </div>
-      <div class="how"><span>HOW TO PLAY</span><p>Turn your phone sideways. Hold the <b>arrows</b> to steer; the dogs run automatically. Hold <b>Turbo</b> for speed, <b>Drift</b> through turns, or <b>Brake</b> to slow down and reverse. Collect a <b>Bone</b> and throw it to distract a nearby rival.</p></div>
+      <div class="how"><span>HOW TO PLAY</span><p>Turn your phone sideways. Hold the <b>arrows</b> to steer; the dogs run automatically. Tap <b>Turbo</b> to dangle a salmon and speed up. You start with three turbos. Pick up salmon on the trail to earn more. Hold <b>Drift</b> through turns, or <b>Brake</b> to slow down and reverse. Collect a <b>Bone</b> and throw it to distract a nearby rival.</p></div>
       <button id="launch" class="primary" disabled>Preparing the trail…</button>
       <p id="download" class="fine">Checking the download…</p>
       <p class="fine muted">A phone version of the same game. For two players sharing a keyboard, <a href="/">Play the desktop version ↗</a></p>
@@ -54,7 +54,7 @@
       <div class="actions">
         <div class="handling"><button id="drift" class="handling-button">DRIFT</button><button id="brake" class="handling-button">BRAKE</button></div>
         <button id="bone" class="action bone" disabled><span aria-hidden="true">🦴</span><b>BONE</b><small id="bone-note">Find one</small></button>
-        <button id="boost" class="action boost"><span aria-hidden="true">»</span><b>TURBO</b><small id="turbo-left">100% left</small><progress id="energy" max="100" value="100" aria-label="Turbo remaining"></progress></button>
+        <button id="boost" class="action boost"><span aria-hidden="true">»</span><b>TURBO</b><small id="turbo-left">3 left</small><progress id="energy" max="3" value="3" aria-label="Turbos remaining"></progress></button>
       </div>
     </div>
   </div>
@@ -74,7 +74,7 @@
     <button class="text-button leave">Leave race</button>
   </div></section>
 
-  <section id="finished" class="overlay" hidden><div class="sheet results-sheet"><p class="eyebrow">TRAIL COMPLETE</p><h2>Race results.</h2><p class="finish-time" id="finish-time"></p><ol id="results"></ol><p class="fine">“est.” means a rival’s projected finish time.</p><div class="result-buttons"><button id="again" class="primary">Race again →</button><button class="secondary leave">Basecamp</button></div></div></section>
+  <section id="finished" class="overlay" hidden><div class="sheet results-sheet"><p class="eyebrow">TRAIL COMPLETE</p><h2>Race results.</h2><p class="finish-time" id="finish-time"></p><ol id="results"></ol><div class="result-buttons"><button id="again" class="primary">Race again →</button><button class="secondary leave">Basecamp</button></div></div></section>
 
   <section id="rotate" class="overlay rotate" hidden><div class="sheet compact"><div class="phone-turn" aria-hidden="true">▯ ↻ ▱</div><h2>Turn your phone sideways.</h2><p>Hold your phone sideways to race.<br>We’ll keep the dogs here until you’re ready.</p><button class="text-button leave">Back to basecamp</button></div></section>
 </section>

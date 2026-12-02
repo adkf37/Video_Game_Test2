@@ -4,13 +4,20 @@ var player_index := 0
 var offroad_cut := 0
 var current_speed := 0.0
 var steering := 0.0
-var boost_energy := 100.0
-var boosting := false
+var turbo_charges := SledTuning.MAX_TURBOS
+var turbo_press_left := 0.0
+var turbo_time := 0.0:
+	set(value):
+		turbo_time = value
+		if visual:
+			visual.food_rod.visible = value > 0
+var boosting: bool:
+	get:
+		return turbo_time > 0
 var drifting := false
 var offroad := false
 var route_progress := 0.0
 var route_distance := 0.0
-var boost_latched := false
 var drive_velocity := Vector3.ZERO
 var impact_velocity := Vector3.ZERO
 var contact_velocity := Vector3.ZERO
@@ -55,10 +62,9 @@ func reset_to(frame: Transform3D) -> void:
 	contact_velocity = Vector3.ZERO
 	current_speed = 0.0
 	steering = 0.0
-	boosting = false
 	drifting = false
-	boost_latched = false
 	clear_items()
+	reset_physics_interpolation()
 	bump_cooldowns.clear()
 	for camera in get_tree().get_nodes_in_group("race_cameras"):
 		if camera.target == self:
@@ -85,7 +91,8 @@ func _physics_process(delta: float) -> void:
 	var chasing := active and distraction_time > 0
 	var stunned := active and hazard_time > 0
 	# A lure owns steering temporarily; do not run NPC stuck-recovery underneath it.
-	var controls := drive_controls(delta) if active and not chasing and not stunned else {"throttle": 0.0, "steer": 0.0, "drift": false, "boost": false, "throw_item": false}
+	var controls := drive_controls(delta) if active and (is_player or (not chasing and not stunned)) else {"throttle": 0.0, "steer": 0.0, "drift": false, "boost": false, "throw_item": false}
+	var turbo_pressed: bool = controls.boost
 	if chasing:
 		var direction := distraction_goal - global_position
 		direction.y = 0
@@ -105,25 +112,18 @@ func _physics_process(delta: float) -> void:
 	var target_steer := float(controls.steer)
 	steering = move_toward(steering, target_steer, SledTuning.STEER_RESPONSE * delta)
 	drifting = active and controls.drift and absf(current_speed) > 7.0
-	if not controls.boost:
-		boost_latched = false
-	var was_boosting := boosting
-	boosting = active and controls.boost and not boost_latched and boost_energy > 0 and throttle > 0 and not offroad
-	if boosting and not was_boosting and is_player:
-		race_manager.get_parent().get_node("RaceAudio").event("boost", player_index)
-	if boosting:
-		boost_energy = maxf(0, boost_energy - SledTuning.BOOST_DRAIN * delta)
-		if boost_energy <= 0:
-			boost_latched = true
-	elif active:
-		boost_energy = minf(100, boost_energy + SledTuning.BOOST_RECHARGE * delta)
-	var limit := SledTuning.BOOST_SPEED if boosting else SledTuning.MAX_SPEED
+	var trail_clear := not offroad and not chasing and not stunned
+	_update_turbo(delta, active, turbo_pressed, trail_clear and throttle >= 0)
+	var turbo_pull := boosting and trail_clear and throttle >= 0
+	if turbo_pull and is_player:
+		throttle = 1.0
+	var limit := SledTuning.BOOST_SPEED if turbo_pull else SledTuning.MAX_SPEED
 	if offroad:
 		limit = RaceCatalog.offroad_limit(route_distance, track.half_width, GameState.difficulty)
 		current_speed = move_toward(current_speed, clampf(current_speed, -limit, limit), (8.0 if offroad_cut == 1 else SledTuning.OFFROAD_BRAKE) * delta)
 	if chasing:
 		limit = minf(limit, 12.0)
-	var acceleration := SledTuning.BOOST_ACCEL if boosting else SledTuning.ACCELERATION
+	var acceleration := SledTuning.BOOST_ACCEL if turbo_pull else SledTuning.ACCELERATION
 	if throttle > 0:
 		current_speed = move_toward(current_speed, limit * throttle, acceleration * delta)
 	elif throttle < 0:
@@ -159,6 +159,28 @@ func _physics_process(delta: float) -> void:
 	if is_on_floor():
 		var slope := asin(clampf(forward.dot(get_floor_normal()), -0.35, 0.35))
 		visual.rotation.x = lerp_angle(visual.rotation.x, -slope, delta * 6.0)
+
+func _update_turbo(delta: float, active: bool, pressed: bool, can_start: bool) -> void:
+	if not active:
+		turbo_time = 0.0
+		turbo_press_left = 0.0
+		return
+	if boosting:
+		turbo_time = maxf(0, turbo_time - delta)
+		if is_zero_approx(turbo_time):
+			turbo_time = 0.0
+	turbo_press_left = maxf(0, turbo_press_left - delta)
+	if pressed and turbo_charges > 0:
+		turbo_press_left = SledTuning.TURBO_INPUT_BUFFER
+	if turbo_press_left > 0 and can_start and not boosting:
+		turbo_press_left = 0.0
+		turbo_charges -= 1
+		turbo_time = SledTuning.TURBO_SECONDS
+		var audio := race_manager.get_parent().get_node("RaceAudio")
+		if is_player:
+			audio.event("boost", player_index)
+		else:
+			audio.event_at("boost", global_position)
 
 func _cross_ground_seam(intended_position: Vector3) -> void:
 	# Folded ribbon triangles can expose an internal edge as a horizontal wall.
@@ -203,9 +225,10 @@ func receive_impact(impulse: Vector3) -> void:
 	velocity.x = contact_velocity.x
 	velocity.z = contact_velocity.z
 	current_speed *= 0.9
-	boosting = false
 
 func clear_items() -> void:
+	turbo_press_left = 0.0
+	turbo_time = 0.0
 	has_bone = false
 	bone_pending = false
 	bone_immunity = 0.0
@@ -220,7 +243,6 @@ func distract(point: Vector3) -> void:
 	distraction_goal = point
 	distraction_time = race_manager.items.CHASE_SECONDS
 	bone_immunity = distraction_time + race_manager.items.PROTECTION_SECONDS
-	boosting = false
 	current_speed = minf(current_speed, 12.0)
 	if is_player:
 		race_manager.announcement.emit("GOLDEN BONE! / DOGS DISTRACTED FOR 1s")
@@ -250,7 +272,6 @@ func hit_hazard(kind: String) -> bool:
 		return false
 	hazard_hits += 1
 	hazard_immunity = 3.0
-	boosting = false
 	hazard_kind = kind
 	hazard_time = HAZARD_DELAY
 	current_speed = 0
@@ -279,5 +300,5 @@ func drive_controls(_delta: float) -> Dictionary:
 		return GameState.mobile_input.controls()
 	var prefix := input_prefix()
 	return {"throttle": Input.get_axis(prefix + "move_back", prefix + "move_forward"), "steer": Input.get_axis(prefix + "turn_left", prefix + "turn_right"),
-		"drift": Input.is_action_pressed(prefix + "drift"), "boost": Input.is_action_pressed(prefix + "boost"),
+		"drift": Input.is_action_pressed(prefix + "drift"), "boost": Input.is_action_just_pressed(prefix + "boost"),
 		"throw_item": Input.is_action_just_pressed(prefix + "throw_item")}

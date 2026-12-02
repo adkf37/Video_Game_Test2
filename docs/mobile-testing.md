@@ -7,7 +7,7 @@ Mobile offers all four tracks, all three difficulties, all four dog breeds and a
 ## Playing
 
 - Hold the phone sideways, choose your race, load it and tap Start. This tap also unlocks audio.
-- Hold the arrows to steer. Acceleration is automatic. Hold Boost for speed, Drift through turns, or Brake to slow and then reverse. Tap Bone when carrying one near an opponent.
+- Hold the arrows to steer. Acceleration is automatic. Tap Turbo to spend one of your three charges. Collect salmon to earn another. Hold Drift through turns or Brake to slow and then reverse. Tap Bone when carrying one near an opponent.
 - Pause offers camera, recovery (+3 seconds), volume, mute and exit.
 - Going upright or leaving the page pauses the race. Resume is explicit. Returning to basecamp unloads the game.
 - Tilt is disabled: there are no motion listeners or permission requests. The old steering math module remains unused for possible future work.

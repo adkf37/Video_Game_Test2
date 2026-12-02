@@ -8,6 +8,7 @@ var sled_style := 0
 var dogs: Array[Node3D] = []
 var legs: Array[Node3D] = []
 var tails: Array[Node3D] = []
+var line_phase := 0.0
 var phase := 0.0
 var white := AlpineArt.material(Color("#f5eee1"))
 var dark := AlpineArt.material(Color("#334859"))
@@ -16,6 +17,8 @@ var coral := AlpineArt.material(Color("#e7684c"))
 var timber := AlpineArt.material(Color("#ae7652"))
 var steel := AlpineArt.material(Color("#6d919b"), 0.35)
 var rope := AlpineArt.material(Color("#d1b48b"))
+var food_rod: Node3D
+var fishing_line: Node3D
 var spray: CPUParticles3D
 
 func _ready() -> void:
@@ -57,6 +60,7 @@ func rebuild() -> void:
 	for item in musher.get_children():
 		if item is MeshInstance3D:
 			item.layers = musher_layer
+	_build_food_rod(-3.0 - (rows - 1) * spacing)
 	spray = CPUParticles3D.new()
 	add_child(spray)
 	spray.position = Vector3(0, 0.25, 1.5)
@@ -80,6 +84,25 @@ func rebuild() -> void:
 	flake.material = white
 	spray.mesh = flake
 
+func _build_food_rod(lead_z: float) -> void:
+	food_rod = Node3D.new()
+	add_child(food_rod)
+	food_rod.hide()
+	var grip := Vector3(0.6, 1.6, musher.position.z + 0.8)
+	var tip := Vector3(0.35, 3.35, lead_z - 2.65)
+	var middle := grip.lerp(tip, 0.65) + Vector3.UP * 0.9
+	AlpineArt.beam(food_rod, grip, middle, 0.11, timber)
+	AlpineArt.beam(food_rod, middle, tip, 0.075, timber)
+	fishing_line = Node3D.new()
+	food_rod.add_child(fishing_line)
+	fishing_line.position = tip
+	var hook := Vector3.DOWN * 1.6
+	AlpineArt.beam(fishing_line, Vector3.ZERO, hook, 0.035, rope)
+	var fish := AlpineArt.make_salmon()
+	fish.scale = Vector3.ONE * 1.25
+	fishing_line.add_child(fish)
+	fish.position = hook
+
 func _make_dog(pos: Vector3, index: int) -> void:
 	var dog := Node3D.new()
 	add_child(dog)
@@ -92,6 +115,10 @@ func _make_dog(pos: Vector3, index: int) -> void:
 func animate(delta: float, speed: float, steer: float, drifting: bool) -> void:
 	var moving := clampf(speed / 4.0, 0.0, 1.0)
 	phase += delta * (3.0 + speed * 0.8)
+	if food_rod.visible:
+		line_phase = fmod(line_phase + delta * 3.0, TAU)
+		fishing_line.rotation.x = sin(line_phase) * 0.075
+		fishing_line.rotation.z = lerpf(fishing_line.rotation.z, steer * 0.1, 1.0 - exp(-4.0 * delta))
 	for i in range(dogs.size()):
 		dogs[i].position.y = absf(sin(phase + i * 0.8)) * 0.1 * moving
 		dogs[i].rotation.z = -steer * 0.06 * moving

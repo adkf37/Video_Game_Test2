@@ -89,7 +89,7 @@ try {
     await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[right,boost]});
     await page.waitForFunction(()=>Number(document.querySelector('#play').dataset.steer)>.9);
     await page.waitForTimeout(500);
-    assert(Number(await page.locator('#energy').getAttribute('value'))<before,'boost drains while steering with another finger');
+    assert(Number(await page.locator('#energy').getAttribute('value'))===before-1,'one turbo is spent while steering with another finger');
     await cdp.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]});
   } else {
     await page.mouse.move(right.x,right.y); await page.mouse.down();
@@ -97,7 +97,7 @@ try {
     await page.mouse.up();
     await page.mouse.move(boost.x,boost.y); await page.mouse.down();
     await page.waitForTimeout(500); await page.mouse.up();
-    assert(Number(await page.locator('#energy').getAttribute('value'))<before,'boost drains');
+    assert(Number(await page.locator('#energy').getAttribute('value'))===before-1,'one turbo is spent');
   }
   await page.waitForFunction(()=>Number(document.querySelector('#play').dataset.steer)===0);
   assert.equal(await page.locator('.held').count(),0,'cancel releases every pointer');

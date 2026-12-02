@@ -4,7 +4,7 @@ var manager: Node
 var adapter: JavaScriptObject
 var callback: JavaScriptObject
 var steer := 0.0
-var boost := false
+var turbo_requested := false
 var brake := false
 var drift := false
 var throw_requested := false
@@ -37,7 +37,6 @@ func command(data: Dictionary) -> void:
 		"input":
 			var value: float = float(data.get("steer", 0))
 			steer = clampf(value, -1, 1) if is_finite(value) else 0.0
-			boost = data.get("boost", false) == true
 			brake = data.get("brake", false) == true
 			drift = data.get("drift", false) == true
 			since_input = 0.0
@@ -50,6 +49,10 @@ func command(data: Dictionary) -> void:
 			if manager.state == manager.RaceState.PAUSED:
 				clear_controls()
 				manager.resume()
+		"turbo":
+			if manager.state == manager.RaceState.RACING:
+				turbo_requested = true
+				since_input = 0.0
 		"throw":
 			if manager.state == manager.RaceState.RACING:
 				throw_requested = true
@@ -63,7 +66,7 @@ func command(data: Dictionary) -> void:
 
 func clear_controls() -> void:
 	steer = 0
-	boost = false
+	turbo_requested = false
 	brake = false
 	drift = false
 	throw_requested = false
@@ -78,10 +81,12 @@ func pause() -> void:
 
 func controls() -> Dictionary:
 	var fresh := since_input < 0.7
+	var use_turbo := turbo_requested and fresh
+	turbo_requested = false
 	var throwing := throw_requested and fresh
 	throw_requested = false
 	return {"throttle": (-1.0 if brake else 1.0) if fresh else 0.0,
-		"steer": steer if fresh else 0.0, "boost": boost and fresh,
+		"steer": steer if fresh else 0.0, "boost": use_turbo,
 		"drift": drift and fresh, "throw_item": throwing}
 
 func _process(delta: float) -> void:
@@ -124,7 +129,7 @@ func snapshot() -> Dictionary:
 		"ready": true, "state": manager.state, "speed": roundi(player.get_speed_kph()),
 		"lap": mini(manager.current_lap + 1, manager.max_laps), "laps": manager.max_laps,
 		"place": manager.player_position(), "time": settings.time_text(manager.race_time),
-		"boost": roundi(player.boost_energy), "bone": player.has_bone, "target": target != null,
+		"turbo_charges": player.turbo_charges, "boosting": player.boosting, "offroad": player.offroad, "bone": player.has_bone, "target": target != null,
 		"countdown": clampi(ceili(manager.countdown), 1, 3), "muted": settings.muted,
 		"chasing": player.distraction_time, "stunned": player.hazard_time,
 		"toast": toast if toast_time > 0 else "", "results": rows,

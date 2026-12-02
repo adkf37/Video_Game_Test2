@@ -196,9 +196,9 @@ func _build_race() -> void:
 	_panel(race_panel, Vector2(30, 550), Vector2(290, 138), Color(0.055, 0.15, 0.19, 0.95))
 	speed_label = _label(race_panel, "0", Vector2(50, 550), 42)
 	_label(race_panel, "KM/H", Vector2(159, 570), 13, MUTED)
-	boost_label = _label(race_panel, "TURBO LEFT  100%", Vector2(50, 604), 17, CREAM, Vector2(255, 28))
+	boost_label = _label(race_panel, "TURBOS  3 / 3", Vector2(50, 604), 17, CREAM, Vector2(255, 28))
 	boost_bar = _boost_meter(race_panel, Vector2(50, 635), Vector2(250, 17))
-	boost_hint = _label(race_panel, "HOLD F / Release to refill", Vector2(50, 657), 12, MUTED, Vector2(255, 24))
+	boost_hint = _label(race_panel, "Tap F to use a turbo", Vector2(50, 657), 12, MUTED, Vector2(255, 24))
 	item_label = _label(race_panel, "COLLECT A GOLDEN BONE", Vector2(350, 620), 16, INK, Vector2(580, 38))
 	item_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	status_label = _label(race_panel, "", Vector2(350, 555), 17, INK, Vector2(580, 38))
@@ -276,8 +276,6 @@ func _refresh_standings() -> void:
 		var name_text: String = row.name.to_upper() + ("  <" if row.player else "")
 		leaderboard.text += "%d   %s%s\n" % [i + 1, name_text, "  FIN" if row.finished else ""]
 		var time_text: String = GameState.time_text(row.time) if row.finished else "Racing..."
-		if row.estimated:
-			time_text += " est."
 		result_details.text += "%d   %-10s  %s\n" % [i + 1, row.name.to_upper(), time_text]
 		if row.player_index == 0:
 			position_label.text = "%d / 4" % (i + 1)
@@ -389,6 +387,8 @@ func _boost_meter(parent: Control, pos: Vector2, dimensions: Vector2) -> Progres
 	parent.add_child(bar)
 	bar.position = pos
 	bar.show_percentage = false
+	bar.max_value = SledTuning.MAX_TURBOS
+	bar.step = 1
 	for part in ["background", "fill"]:
 		var style := StyleBoxFlat.new()
 		style.bg_color = Color("#071e2a") if part == "background" else Color("#59d6ee")
@@ -403,19 +403,17 @@ func _boost_meter(parent: Control, pos: Vector2, dimensions: Vector2) -> Progres
 	return bar
 
 func _update_boost(bar: ProgressBar, label: Label, hint: Label, player: Node, key: String) -> void:
-	var remaining := roundi(player.boost_energy)
-	bar.value = player.boost_energy
-	label.text = "TURBO LEFT  %d%%" % remaining
-	var color := Color("#ffc857") if remaining <= 25 else Color("#59d6ee")
+	var remaining: int = player.turbo_charges
+	bar.value = remaining
+	label.text = "TURBOS  %d / %d" % [remaining, SledTuning.MAX_TURBOS]
+	var color := Color("#ffc857") if remaining <= 1 else Color("#59d6ee")
 	bar.get_theme_stylebox("fill").bg_color = color
 	label.add_theme_color_override("font_color", color)
 	if player.boosting:
-		hint.text = "USING TURBO / Release to refill"
-	elif player.boost_latched:
-		hint.text = "RELEASE %s / Refill turbo" % key
+		hint.text = "Dogs chasing salmon!"
+	elif remaining == 0:
+		hint.text = "Collect salmon for another turbo"
 	elif player.offroad:
 		hint.text = "Return to the track to use turbo"
-	elif remaining < 100:
-		hint.text = "REFILLING / Hold %s for turbo" % key
 	else:
-		hint.text = "HOLD %s / Release to refill" % key
+		hint.text = "Tap %s for turbo / Salmon adds 1" % key

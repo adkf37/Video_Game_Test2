@@ -18,7 +18,7 @@ Space is unassigned to racing controls. Solo mode also accepts arrow steering. T
 
 Gamepads use left stick steering, RT throttle, LT brake, A boost, LB drift, X throw bone, Y recovery, RB camera and Start pause. Controller 1 belongs to Player 1 and controller 2 to Player 2. Physical gamepad validation remains outstanding.
 
-Boost only works on the trail. Releasing boost recharges it; after running empty, release and press again. Drift preserves sideways momentum, so enter corners early and release to regain grip.
+Tap boost on the trail, even from a standstill. Each racer starts with three turbos. The dogs chase a dangling salmon for three seconds per charge. Pick up salmon to restore one charge, up to three. Drift preserves sideways momentum, so enter corners early and release to regain grip.
 
 Collect a glowing Golden Bone on the trail, then press E (Player 1 / solo) or comma (Player 2) to throw it near the closest eligible opponent within 26 m. The HUD names the target. The bone lands off-track and lures that team for one second before their controls return. Targets get four more seconds of protection. You hold one bone at a time; pickups respawn after ten seconds. Throws without a nearby target keep the bone. NPCs collect and throw the same items. Sled contact still causes a physical bounce.
 
@@ -30,4 +30,4 @@ The first off-track cut is 6 m wide, with a gradual, mild slowdown. Over the nex
 
 In local duels, a finished player stops driving while the other keeps racing. Results appear after both finish. Each player has their own lap counter, clock, boost, bone inventory and camera. Pause freezes both. Duels do not overwrite solo records.
 
-In solo mode, the whole table resolves when you finish. Remaining NPC times are estimates (marked `est.`), calculated from their pace and remaining distance. No waiting for their clocks to finish.
+In solo mode, the whole table resolves when you finish. Every racer has a finish time alongside their placing. No waiting for their clocks to finish.

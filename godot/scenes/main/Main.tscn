@@ -26,6 +26,7 @@ auto_exposure_enabled = false
 exposure_multiplier = 0.75
 
 [node name="AlpineValley" type="Node3D"]
+physics_interpolation_mode = 2
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("environment")

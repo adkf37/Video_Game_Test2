@@ -8,5 +8,5 @@ The recordings below are CC0 (public domain dedication, no attribution required;
 |---|---|---|---|
 | Crash and coconut impacts (`crash_*`, `coconut_*`) | [Kenney Impact Sounds](https://kenney.nl/assets/impact-sounds) | Kenney | CC0 |
 | Menu sounds (`ui_*`) | [Kenney Interface Sounds](https://kenney.nl/assets/interface-sounds) | Kenney | CC0 |
-| Barks and howl (`dog_bark_4`, `dog_bark_5`, `dog_howl`) | [80 CC0 creature SFX](https://opengameart.org/content/80-cc0-creature-sfx) | rubberduck | CC0 |
+| Turbo barks (boost variants), barks and howl (`dog_bark_4`, `dog_bark_5`, `dog_howl`) | [80 CC0 creature SFX](https://opengameart.org/content/80-cc0-creature-sfx) | rubberduck | CC0 |
 | Barks (`dog_bark_0` to `dog_bark_3`) | [Dog barking mono](https://opengameart.org/content/dog-barking-mono) | Brandon Morris | CC0 (also offered as OGA-BY 3.0) |

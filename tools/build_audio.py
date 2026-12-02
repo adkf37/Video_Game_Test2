@@ -183,6 +183,17 @@ def impact_variant(kind, variant):
         place(mix, drum("wood"), .11, .1, -.4)
     return finish_effect(mix)
 
+def turbo_barks():
+    # Two dogs answering each other when the musher lifts the salmon.
+    barks = [sample("oga/barking_01.ogg"), sample("oga/barking_02.ogg")]
+    for variant, first in enumerate(barks):
+        reply = barks[1 - variant]
+        delay = len(first) / RATE + .045
+        mix = np.zeros((round(delay * RATE) + len(reply), 2))
+        place(mix, first, 0, 1.0)
+        place(mix, reply, delay, .82)
+        save(f"boost_{variant}", mix)
+
 def effects():
     jingles = {"pickup": ([76,80,83,88], .12), "go": ([62,69,74], .12), "lap": ([74,78,81,86], .12),
                "finish": ([62,66,69,74,73,74,78,81], .18), "countdown": ([81], .12), "warning": ([78,74], .12),
@@ -196,11 +207,7 @@ def effects():
     for variant in range(3):
         save(f"throw_{variant}", finish_effect(whoosh(.3, 650 + 120*variant)))
     save("speed", finish_effect(whoosh(.45, 650)))
-    for variant in range(2):
-        mix = whoosh(.8, 650 + 90*variant)
-        for i, note in enumerate([50,57,62,69]):
-            place(mix, voice(note + 2*variant, .25), i*.11, .35, (i-1.5)*.2)
-        save(f"boost_{variant}", finish_effect(mix))
+    turbo_barks()
     for variant in range(4):
         save(f"crash_{variant}", impact_variant("crash", variant))
     for variant in range(3):

@@ -1,5 +1,5 @@
 extends Node3D
-## Shared pickups and visible throws. One inventory slot per racer, no free attacks.
+## Shared Golden Bones and turbo food pickups.
 const RANGE := 26.0
 const PICKUP_RADIUS := 1.55 * 1.25
 const CHASE_SECONDS := 1.0
@@ -19,14 +19,22 @@ func setup(race: Node, course: AlpineTrack) -> void:
 	gold.emission_enabled = true
 	gold.emission = Color("#b97618")
 	gold.emission_energy_multiplier = 0.45
-	# Three single pickups replace 21: 14.3%, the nearest whole count to 15%.
 	for station in range(3):
-		var frame := track.frame_at(0.10 + station * 0.30)
-		var point: Vector3 = frame.origin + frame.basis.x * track.half_width * [-0.55, 0.45, -0.25][station]
-		point.y = track.ground_height(point) + 1.25
-		var bone := make_bone()
-		bone.position = point
-		pickups.append({"node": bone, "home": point, "wait": 0.0})
+		var progress := 0.10 + station * 0.30
+		var lane: float = [-0.55, 0.45, -0.25][station]
+		_add_pickup(progress, lane, false)
+		_add_pickup(progress + 0.15, -lane, true)
+
+func _add_pickup(progress: float, lane: float, food: bool) -> void:
+	var frame := track.frame_at(progress)
+	var point := frame.origin + frame.basis.x * track.half_width * lane
+	point.y = track.ground_height(point) + 1.25
+	var model := AlpineArt.make_salmon() if food else make_bone()
+	if food:
+		add_child(model)
+		model.scale = Vector3.ONE * 1.5
+	model.position = point
+	pickups.append({"node": model, "home": point, "wait": 0.0, "food": food})
 
 func make_bone() -> Node3D:
 	var bone := Node3D.new()
@@ -108,18 +116,26 @@ func _physics_process(delta: float) -> void:
 		if pickup.wait > 0:
 			continue
 		for racer in get_tree().get_nodes_in_group("racers"):
-			if not racer.can_drive() or racer.has_bone or racer.distraction_time > 0 or racer.hazard_time > 0:
+			if not racer.can_drive() or racer.distraction_time > 0 or racer.hazard_time > 0:
+				continue
+			if (racer.turbo_charges >= SledTuning.MAX_TURBOS if pickup.food else racer.has_bone):
 				continue
 			var offset: Vector3 = racer.global_position - pickup.home
 			if absf(offset.y) > 2.5:
 				continue
 			offset.y = 0
 			if offset.length() <= PICKUP_RADIUS:
-				racer.has_bone = true
+				if pickup.food:
+					racer.turbo_charges += 1
+				else:
+					racer.has_bone = true
 				pickup.wait = RESPAWN_SECONDS
 				pickup.node.visible = false
 				if racer.is_player:
-					manager.announcement.emit("GOLDEN BONE! / " + ("TAP BONE" if GameState.mobile_mode else ("E" if racer.player_index == 0 else "COMMA")) + " TO THROW")
+					if pickup.food:
+						manager.announcement.emit("SALMON! / +1 TURBO")
+					else:
+						manager.announcement.emit("GOLDEN BONE! / " + ("TAP BONE" if GameState.mobile_mode else ("E" if racer.player_index == 0 else "COMMA")) + " TO THROW")
 					manager.get_parent().get_node("RaceAudio").event("pickup", racer.player_index)
 				break
 	for i in range(flights.size() - 1, -1, -1):

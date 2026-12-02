@@ -8,7 +8,7 @@ const landscape = () => innerWidth > innerHeight;
 const orientation = () => Number(screen.orientation?.angle ?? window.orientation ?? (landscape() ? 90 : 0));
 const send = data => { if (active) frame.contentWindow?.postMessage({channel:'dogsled-mobile-command',data}, location.origin); };
 const unlockAudio = () => { try { frame.contentWindow?.mobileEngine?.unlockAudio(); } catch (_) {} };
-const resetHeld = () => { held.clear(); document.querySelectorAll('.held').forEach(button => button.classList.remove('held')); send({type:'input',steer:0,boost:false,brake:false,drift:false}); };
+const resetHeld = () => { held.clear(); document.querySelectorAll('.held').forEach(button => button.classList.remove('held')); send({type:'input',steer:0,brake:false,drift:false}); };
 const optionKeys = ['course','difficulty','breed','sled_style'];
 // The garage is useful even with browser storage disabled.
 try {
@@ -47,7 +47,7 @@ async function keepAwake() {
 function begin(type) {
   if (!ready || !landscape()) return;
   unlockAudio(); resetHeld();
-  send({type}); send({type:'input',steer:0,boost:false,brake:false});
+  send({type}); send({type:'input',steer:0,brake:false});
   keepAwake();
 }
 $('#start').addEventListener('click', () => begin('start'));
@@ -65,6 +65,13 @@ $('#mute').addEventListener('click', () => { unlockAudio(); send({type:'mute'});
 $('#recover').addEventListener('click', () => { begin('resume'); send({type:'recover'}); });
 $('#bone').addEventListener('click', () => { unlockAudio(); if (state?.state === 2) send({type:'throw'}); });
 
+function useTurbo() {
+  unlockAudio();
+  if (state?.state === 2) send({type:'turbo'});
+}
+$('#boost').addEventListener('pointerdown', event => { if (event.button === 0) useTurbo(); });
+$('#boost').addEventListener('click', event => { if (event.detail === 0) useTurbo(); });
+
 function holdButton(selector, action) {
   const button = $(selector);
   button.addEventListener('pointerdown', event => {
@@ -81,7 +88,7 @@ function holdButton(selector, action) {
   button.addEventListener('lostpointercapture', release);
   button.addEventListener('contextmenu', event => event.preventDefault());
 }
-holdButton('#left','left'); holdButton('#right','right'); holdButton('#boost','boost'); holdButton('#brake','brake'); holdButton('#drift','drift');
+holdButton('#left','left'); holdButton('#right','right'); holdButton('#brake','brake'); holdButton('#drift','drift');
 
 function updateOrientation() {
   const changed = lastOrientation !== orientation();
@@ -133,12 +140,13 @@ addEventListener('message', event => {
   $('#race-hud').hidden = ![1,2].includes(data.state);
   $('#place').textContent = `${data.place} / 4`; $('#lap').textContent = `LAP ${data.lap} / ${data.laps}`;
   $('#time').textContent = data.time; $('#speed').textContent = data.speed;
-  $('#energy').value = data.boost;
-  $('#turbo-left').textContent = `${data.boost}% left`;
-  $('#boost').classList.toggle('low-turbo', data.boost <= 25);
+  $('#energy').value = data.turbo_charges;
+  $('#turbo-left').textContent = `${data.turbo_charges} left`;
+  $('#boost b').textContent = data.boosting ? 'TURBO ON' : 'TURBO';
+  $('#boost').classList.toggle('low-turbo', data.turbo_charges <= 1);
   $('#bone').disabled = !data.bone || !data.target || data.chasing > 0 || data.stunned > 0 || data.state !== 2;
   $('#bone-note').textContent = !data.bone ? 'Find one' : data.target ? 'Throw!' : 'Get closer';
-  $('#boost').disabled = data.boost <= 0 || data.chasing > 0 || data.stunned > 0 || data.state !== 2;
+  $('#boost').disabled = data.turbo_charges <= 0 || data.state !== 2;
   $('#countdown').textContent = data.state === 1 ? data.countdown : '';
   $('#toast').textContent = data.toast.replaceAll(' / ', ' · ');
   $('#mute').textContent = data.muted ? 'Sound off' : 'Sound on';
@@ -147,7 +155,7 @@ addEventListener('message', event => {
     resetHeld(); $('#finish-time').textContent = data.time; $('#results').replaceChildren();
     for (const row of data.results) {
       const li = document.createElement('li'), name = document.createElement('span'), time = document.createElement('span');
-      name.textContent = row.name; time.textContent = row.time + (row.estimated ? ' est.' : '');
+      name.textContent = row.name; time.textContent = row.time;
       li.append(name,time); $('#results').append(li);
     }
   }
@@ -160,7 +168,7 @@ function tick(now) {
     const actions = new Set([...held.values()].map(item => item.action));
     const canDrive = landscape() && !document.hidden && [1,2].includes(state?.state);
     const steer = Number(actions.has('right')) - Number(actions.has('left'));
-    send({type:'input',steer:canDrive ? steer : 0,boost:canDrive && actions.has('boost'),brake:canDrive && actions.has('brake'),drift:canDrive && actions.has('drift')});
+    send({type:'input',steer:canDrive ? steer : 0,brake:canDrive && actions.has('brake'),drift:canDrive && actions.has('drift')});
   }
   requestAnimationFrame(tick);
 }

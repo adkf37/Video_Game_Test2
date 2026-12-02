@@ -29,7 +29,8 @@ func _run() -> void:
 		var p1: CharacterBody3D = race.players[0]
 		var p2: CharacterBody3D = race.players[1]
 		var sound: Node = scene.get_node("RaceAudio")
-		check(race.items.pickups.size() == 3, "three scarce bones on course %d" % course)
+		var food: Array = race.items.pickups.filter(func(p: Dictionary) -> bool: return p.food)
+		check(food.size() == 3 and race.items.pickups.size() - food.size() == 3, "three salmon and three bones on course %d" % course)
 		check(sound.music.stream == sound.layers and sound.layers.stream_count == 2 and sound.SCORES[course][0].loop and sound.SCORES[course][1].loop,
 			"course score has looping melody and drum layers")
 		for racer in get_nodes_in_group("racers"):

@@ -52,11 +52,11 @@ Each breed has its own anatomy, coat, ears, muzzle and animated team layout. Chi
 
 **Space is unassigned to racing controls.** Solo mode also accepts arrows. M mutes and **-** / **+** change the volume. See [full controls and gamepad mappings](docs/controls.md).
 
-The turbo meter shows the percentage of boost remaining. Hold F (Player 2: slash) to use turbo; release it to refill. Amber means 25% or less remains.
+Each racer starts with three turbos. Tap F (Player 2 uses slash) on the trail, even from a standstill to dangle a salmon from the musher's fishing rod. The dogs bark when the salmon appears and chase it for three seconds. Each salmon pickup restores one turbo, up to three.
 
 Musher view puts the dogs directly ahead. The throne's driver stands on a front platform. Each split-screen player switches views independently; Player 1 uses the top screen and Player 2 the bottom.
 
-Sleds physically bounce apart when they collide. Collect one of just **three Golden Bones** per track, then throw it near an opponent to lure their dogs off-track for one second. Aim carefully: the pickup radius is 1.9375 m. Each racer holds one item; pickups respawn, and distracted teams get protection against repeated hits. NPCs collect and throw bones too.
+Sleds physically bounce apart when they collide. Collect one of just **three Golden Bones** per track, then throw it near an opponent to lure their dogs off-track for one second. Aim carefully: the pickup radius is 1.9375 m. Each racer can carry one Golden Bone alongside their turbos; pickups respawn, and distracted teams get protection against repeated hits. NPCs collect and throw bones too.
 
 Watch the roadside warning signs: bears and buses cross the trail, lemurs lob coconuts (a hit stops your team for one second), and falling lollipops cover less than half the road. All obstacle hits pause the team for one second, then allow it to drive through without backing up. Alpine Valley also has rolling snowballs. Coconut landing rings show where to dodge. Hazards affect NPCs too, and they consider obstacles when choosing a lane.
 
@@ -68,7 +68,7 @@ There are **no missed checkpoint gates to return to**. Continue around the route
 
 Juniper, Kodiak and Mika steer, brake for corners, choose passing lanes and boost on straights using the shared sled physics. There is no pace rubber-banding. Stuck rivals recover to the nearest trail point.
 
-Places follow route progress and then finish-line crossing order. The finish table uses competition elapsed times; your personal time and saved record also include manual recovery penalties. Solo results resolve immediately: unfinished rivals receive times projected from their average pace and remaining distance, marked **est.**, preserving their current order. Actual finishes stay unchanged. In local duels, the first human finisher waits while the other keeps racing; results appear after both finish. Recovery penalties, clocks, lap counters and garage selections are independent for each player.
+Places follow route progress and then finish-line crossing order. The finish table uses competition elapsed times; your personal time and saved record also include manual recovery penalties. Solo results resolve immediately: unfinished rivals receive times projected from their average pace and remaining distance, preserving their current order. Actual finishes stay unchanged. In local duels, the first human finisher waits while the other keeps racing; results appear after both finish. Recovery penalties, clocks, lap counters and garage selections are independent for each player.
 
 NPC target cruising pace is 25% higher across Easy, Medium and Hard, with shorter boost and throw cooldowns. Records live in `user://alpine_time_trial_v1.cfg`, under `tour_v5_<course>_<difficulty>` sections for the new hazard rules. Earlier records are preserved. Local duels do not overwrite solo records.
 

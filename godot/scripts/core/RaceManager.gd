@@ -142,8 +142,8 @@ func start() -> void:
 	recovery_wait = [0.0, 0.0]
 	new_record = false
 	recovery_cooldown = 0.0
-	for player in players:
-		player.boost_energy = 100.0
+	for racer in players + rivals:
+		racer.turbo_charges = SledTuning.MAX_TURBOS
 	_place_at_start()
 
 func _process(delta: float) -> void:
