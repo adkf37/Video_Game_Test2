@@ -18,6 +18,9 @@ unzip -jq "$tmp/export_templates.tpz" '*/web_nothreads_release.zip' '*/web_nothr
 godot="$tmp/Godot_v4.6.3-stable_linux.x86_64"
 chmod +x "$godot"
 "$godot" --version
+# On a fresh clone the autoload can resolve its audio preloads before the
+# first import finishes. Warm the cache, then run the strict import and export.
+"$godot" --headless --path godot --import >"$tmp/import.log" 2>&1 || { tail -100 "$tmp/import.log"; exit 1; }
 python3 tools/build_web.py --godot "$godot" "$@"
 for suite in race_smoke mobile_test; do
   timeout 120 "$godot" --headless --path godot --fixed-fps 60 --script "res://tests/$suite.gd" 2>&1 | tee "$tmp/$suite.log"
