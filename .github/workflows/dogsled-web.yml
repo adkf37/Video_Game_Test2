@@ -12,7 +12,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  release:
+  build:
     if: github.repository == 'adkf37/Video_Game_Test2' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -29,3 +29,63 @@ jobs:
           docker build -t dogsled-test build/cloudrun
           docker run -d --name dogsled-test -p 127.0.0.1:8080:8080 dogsled-test
           python3 tools/verify_web.py http://127.0.0.1:8080
+      - name: Package the tested image and reference files
+        run: |
+          docker save dogsled-test | gzip -1 > dogsled.tar.gz
+          tar czf web-release.tgz dogsled.tar.gz build/cloudrun/public
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: web-release
+          path: web-release.tgz
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
+
+  deploy:
+    needs: build
+    if: github.event_name == 'workflow_dispatch' || !contains(github.event.head_commit.message, '[build only]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      PROJECT: dogsled-kart-af-20261114
+      REGION: us-central1
+      IMAGE: us-central1-docker.pkg.dev/dogsled-kart-af-20261114/cloud-run-source-deploy/dogsled-kart
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: web-release
+      - name: Load the exact image tested by the build
+        run: |
+          tar xzf web-release.tgz
+          docker load -i dogsled.tar.gz
+          echo "RELEASE=$IMAGE:$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_ENV"
+      - name: Check that main still points to this release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          current=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          if [[ "$current" != "$GITHUB_SHA" ]]; then
+            echo "A newer commit is on main. Refusing to deploy an older build."
+            exit 1
+          fi
+      - name: Authenticate to the game project
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3
+        with:
+          project_id: dogsled-kart-af-20261114
+          workload_identity_provider: projects/439446327091/locations/global/workloadIdentityPools/dogsled-github/providers/game-main
+          service_account: dogsled-deploy@dogsled-kart-af-20261114.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3
+      - name: Publish the image and update only Dogsled Kart
+        run: |
+          gcloud auth configure-docker us-central1-docker.pkg.dev --quiet
+          docker tag dogsled-test "$RELEASE"
+          docker push "$RELEASE"
+          gcloud run services update dogsled-kart --project="$PROJECT" --region="$REGION" --image="$RELEASE" --quiet
+      - name: Verify the public desktop and mobile releases
+        run: python3 tools/verify_web.py https://dogsledkart.cloud.run

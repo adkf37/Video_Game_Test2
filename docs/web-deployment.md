@@ -34,7 +34,21 @@ The installed gcloud 568 client predates support for claiming `.cloud.run` names
 
 Saves on the original `run.app` address stay there; the new address has its own browser storage.
 
-## Export and deploy an update
+## Automatic updates from GitHub
+
+The [Dogsled Kart web workflow](https://github.com/adkf37/Video_Game_Test2/actions/workflows/dogsled-web.yml) runs on pushes to `main`. A push whose head commit message contains `[build only]` tests and packages without deploying. Use **Run workflow** on `main` to deploy the current version manually. The existing PowerShell deploy script also remains available.
+
+1. The build job verifies the official Godot 4.6.3 editor and template downloads, imports audio, exports both launchers, runs steering, race and mobile checks, and tests the nginx container. Only a tested image and public reference files are passed to the deployment job.
+2. The deployment job checks that the commit is still current, signs in with short-lived Google credentials, pushes the image and updates the existing game service. It does not change public access, runtime identity, DNS or scaling settings.
+3. The final check compares the live build metadata, desktop, mobile, game package and compressed WebAssembly with the prepared version. A failure here is **after** deployment. Inspect the revision and restore the previous known-good traffic allocation in Cloud Run if needed.
+
+### One-time authorization
+
+From an authenticated Google Cloud Shell, review and run `bash tools/setup_deploy.sh` from a trusted checkout. It verifies the project and runtime identity, enables Google identity APIs, creates a dedicated deployment identity and restricts GitHub federation to this owner, repository, workflow and branch. The deployer gets Artifact Registry Writer on the game's image repository, Cloud Run Developer on this service and Service Account User on its runtime identity. No service-account key is needed. Protect write access to this branch. IAM changes can take several minutes to propagate.
+
+The build project for the personal website is unrelated. Do not create a duplicate trigger for the game there.
+
+## Export and deploy an update manually
 
 Use Godot 4.6.3 with its matching Web export templates. If templates are missing, `python tools/fetch_web_templates.py` installs the single-threaded release and debug templates from the official release archive using range requests.
 
@@ -48,7 +62,7 @@ The script creates `build/cloudrun/` from current working-tree files, exports th
 
 The launch page fetches `build.json`, then waits for Play before requesting the game. Each export has a unique asset directory. Long-lived immutable caching is safe inside that directory. nginx serves precompressed `.gz` siblings, including WebAssembly. The initial compressed game payload is approximately 9.2 MiB; the landing-page preview is separate. Actual load time depends on the connection, device, and shader compilation.
 
-Single-threaded export avoids requiring cross-origin isolation headers. No installation is needed. Test on a desktop with a keyboard and a WebGL 2-capable browser. Touch controls are not implemented. Garage preferences and records use browser-local storage; clearing site data removes them. Different domains and browsers have separate saves.
+Single-threaded export avoids requiring cross-origin isolation headers. No installation is needed. Test on a desktop with a keyboard and a WebGL 2-capable browser. Test touch controls at [/mobile](https://dogsledkart.cloud.run/mobile). Garage preferences and records use browser-local storage; clearing site data removes them. Different domains and browsers have separate saves.
 
 ## Browser checks
 
