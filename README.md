@@ -14,7 +14,7 @@ Open `godot/project.godot` in Godot 4.6.3, press **F5**, choose your race mode, 
 
 The launcher checks PATH and Downloads; supply `-GodotPath 'C:\path\to\Godot.exe'` if needed. No external assets or manual scene setup are required.
 
-**[Play in your browser](https://dogsledkart.cloud.run).** For Cloud Run setup, exports and updates, see [web deployment](docs/web-deployment.md).
+**[Play in your browser](https://dogsledkart.cloud.run).** The [web workflow](https://github.com/adkf37/Video_Game_Test2/actions/workflows/dogsled-web.yml) tests pushes to `main` and deploys passing builds to Cloud Run by default. See [web deployment](docs/web-deployment.md) for setup and manual releases.
 
 **[Phone version](https://dogsledkart.cloud.run/mobile):** All four tracks, three difficulties, four dog breeds and four sleds. Hold your phone sideways and use the touch arrows. Acceleration is automatic; buttons cover boost, brake/reverse, drift and throwing a Golden Bone. Pause offers musher view, recovery, volume and sound. Tilt is disabled. Mobile settings and records are separate from desktop; shared-keyboard split-screen is on the desktop page. See [mobile testing](docs/mobile-testing.md).
 
