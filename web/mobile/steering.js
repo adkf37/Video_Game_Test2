@@ -4,7 +4,9 @@ const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
 export function screenRoll(beta, gamma, screenAngle) {
   if (![beta, gamma, screenAngle].every(Number.isFinite)) return null;
   const b = beta * Math.PI / 180, g = gamma * Math.PI / 180, a = screenAngle * Math.PI / 180;
-  const right = Math.cos(b) * Math.sin(g) * Math.cos(a) - Math.sin(b) * Math.sin(a);
+  // At +90° the top of a portrait-native phone is on the left.
+  // Raising that edge (positive beta) lowers the right edge.
+  const right = Math.cos(b) * Math.sin(g) * Math.cos(a) + Math.sin(b) * Math.sin(a);
   return Math.asin(clamp(right, -1, 1)) * 180 / Math.PI;
 }
 export class TiltSteering {

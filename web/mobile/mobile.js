@@ -1,3 +1,4 @@
+import { TiltSteering } from './steering.js';
 const $ = selector => document.querySelector(selector);
 const frame = $('#game');
 const held = new Map();
@@ -8,12 +9,71 @@ const landscape = () => innerWidth > innerHeight;
 const orientation = () => Number(screen.orientation?.angle ?? window.orientation ?? (landscape() ? 90 : 0));
 const send = data => { if (active) frame.contentWindow?.postMessage({channel:'dogsled-mobile-command',data}, location.origin); };
 const unlockAudio = () => { try { frame.contentWindow?.mobileEngine?.unlockAudio(); } catch (_) {} };
-const resetHeld = () => { held.clear(); document.querySelectorAll('.held').forEach(button => button.classList.remove('held')); send({type:'input',steer:0,brake:false,drift:false}); };
+const resetHeld = () => { held.clear(); wheel.value = 0; document.querySelectorAll('.held').forEach(button => button.classList.remove('held')); send({type:'input',steer:0,brake:false,drift:false}); };
+const tilt = new TiltSteering();
+const wheel = $('#wheel');
+let motionMode = 'touch', attempt = 0, sensorTimer;
+function mode(next, note) {
+  motionMode = next;
+  const touch = next === 'touch';
+  wheel.value = 0;
+  $('#touch-pad').hidden = !touch;
+  $('#tilt-indicator').hidden = next !== 'tilt';
+  $('#switch-steering').textContent = touch ? 'Try tilt' : 'Use thumb pad';
+  $('#steering-note').textContent = note;
+  $('#ready-copy').textContent = note;
+  $('#start').disabled = next === 'waiting';
+}
+function stopSensors() {
+  attempt++;
+  clearTimeout(sensorTimer);
+  removeEventListener('deviceorientation', onTilt);
+  tilt.reset();
+}
+function touchMode(unavailable = false) {
+  stopSensors();
+  mode('touch', (unavailable ? 'Motion unavailable. ' : '') + 'Slide the pad to steer. Release to go straight.');
+}
+function onTilt(event) {
+  if (!tilt.sample(event.beta, event.gamma, orientation())) return;
+  if (motionMode === 'waiting') {
+    clearTimeout(sensorTimer);
+    mode('tilt', 'Hold steady to center. Lower the left or right edge to steer.');
+  }
+}
+async function enableTilt() {
+  stopSensors();
+  const id = attempt;
+  mode('waiting', 'Checking motion…');
+  try {
+    const sensor = window.DeviceOrientationEvent;
+    if (!sensor) return touchMode(true);
+    if (typeof sensor.requestPermission === 'function') {
+      const permission = await sensor.requestPermission();
+      if (id !== attempt) return;
+      if (permission !== 'granted') return touchMode(true);
+    }
+    addEventListener('deviceorientation', onTilt);
+    sensorTimer = setTimeout(() => touchMode(true), 2500);
+  } catch {
+    if (id === attempt) touchMode(true);
+  }
+}
+$('#tilt-indicator').addEventListener('click', () => tilt.center());
+$('#switch-steering').addEventListener('click', () => {
+  resetHeld();
+  if (motionMode === 'touch') enableTilt();
+  else touchMode();
+});
+for (const event of ['pointerup','pointercancel','lostpointercapture','blur']) {
+  wheel.addEventListener(event, () => { wheel.value = 0; });
+}
+
 const optionKeys = ['course','difficulty','breed','sled_style'];
 // The garage is useful even with browser storage disabled.
 try {
   const saved = JSON.parse(localStorage.getItem('dogsled-mobile-garage') || '{}');
-  for (const key of optionKeys) if ([...$(`#${key}`).options].some(option => option.value === String(saved[key]))) $(`#${key}`).value = saved[key];
+  for (const key of [...optionKeys, "steering"]) if ([...$(`#${key}`).options].some(option => option.value === String(saved[key]))) $(`#${key}`).value = saved[key];
 } catch (_) {}
 
 fetch('/build.json', {cache:'no-store'}).then(response => {
@@ -26,13 +86,15 @@ fetch('/build.json', {cache:'no-store'}).then(response => {
 $('#launch').addEventListener('click', () => {
   if (!build || active) return;
   $('#launch').disabled = true;
+  if ($('#steering').value === 'tilt') enableTilt();
+  else touchMode();
   active = true; ready = false; state = null;
   document.body.classList.add('playing'); $('#play').hidden = false;
   $('#loading').hidden = false; $('#loading-title').textContent = 'Harnessing the dogs…';
   $('#loading-copy').textContent = 'The first load takes a little longer. Your race won’t start without you.';
   for (const id of ['ready','paused','finished','race-hud']) $(`#${id}`).hidden = true;
   const options = Object.fromEntries(optionKeys.map(key => [key,$(`#${key}`).value]));
-  try { localStorage.setItem('dogsled-mobile-garage', JSON.stringify(options)); } catch (_) {}
+  try { localStorage.setItem('dogsled-mobile-garage', JSON.stringify({...options,steering:$('#steering').value})); } catch (_) {}
   $('#race-label').textContent = `${$('#course').selectedOptions[0].textContent} · ${$('#difficulty').selectedOptions[0].textContent}`;
   frame.src = `${build.gamePath}?${new URLSearchParams({mobile:'1',...options})}`;
   updateOrientation();
@@ -46,7 +108,7 @@ async function keepAwake() {
 }
 function begin(type) {
   if (!ready || !landscape()) return;
-  unlockAudio(); resetHeld();
+  unlockAudio(); resetHeld(); tilt.center();
   send({type}); send({type:'input',steer:0,brake:false});
   keepAwake();
 }
@@ -88,11 +150,12 @@ function holdButton(selector, action) {
   button.addEventListener('lostpointercapture', release);
   button.addEventListener('contextmenu', event => event.preventDefault());
 }
-holdButton('#left','left'); holdButton('#right','right'); holdButton('#brake','brake'); holdButton('#drift','drift');
+holdButton('#brake','brake'); holdButton('#drift','drift');
 
 function updateOrientation() {
   const changed = lastOrientation !== orientation();
   lastOrientation = orientation();
+  if (changed && active) tilt.reset();
   if (changed && active) pause('Phone orientation changed. Tap Resume when you’re ready.');
   $('#rotate').hidden = !active || landscape();
   if (active && !landscape()) pause('Turn your phone sideways, then tap Resume.');
@@ -107,7 +170,7 @@ addEventListener('pagehide', () => pause());
 addEventListener('blur', () => { if (active && ready) pause('Tap Resume when you’re ready.'); });
 
 function leave() {
-  pause(); active = false; ready = false; state = null; resetHeld();
+  pause(); stopSensors(); active = false; ready = false; state = null; resetHeld();
   clearTimeout(loadingTimer); wakeLock?.release(); wakeLock = null;
   frame.src = 'about:blank'; $('#play').hidden = true; document.body.classList.remove('playing');
   $('#launch').disabled = !build; $('#launch').focus();
@@ -166,10 +229,12 @@ addEventListener('message', event => {
 
 function tick(now) {
   if (active && ready && now - lastSend >= 45) {
+    const dt = (now - lastSend) / 1000;
     lastSend = now;
     const actions = new Set([...held.values()].map(item => item.action));
     const canDrive = landscape() && !document.hidden && [1,2].includes(state?.state);
-    const steer = Number(actions.has('right')) - Number(actions.has('left'));
+    const steer = motionMode === 'tilt' ? tilt.update(dt) : Number(wheel.value) / 100;
+    if (motionMode === 'tilt') $('.steer-meter i').style.left = (50 + 46 * steer) + '%';
     send({type:'input',steer:canDrive ? steer : 0,brake:canDrive && actions.has('brake'),drift:canDrive && actions.has('drift')});
   }
   requestAnimationFrame(tick);

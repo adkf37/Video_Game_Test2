@@ -31,7 +31,8 @@ for attempt in range(6):
             raise
         time.sleep(5)
 for route, path in [('/', 'index.html'), ('/mobile', 'mobile/index.html'),
-                    ('/mobile/mobile.js', 'mobile/mobile.js'), ('/site.js', 'site.js')]:
+                    ('/mobile/mobile.js', 'mobile/mobile.js'), ('/site.js', 'site.js'),
+                    ('/mobile/steering.js', 'mobile/steering.js'), ('/mobile/mobile.css', 'mobile/mobile.css')]:
     verify(route, (root / path).read_bytes())
 for asset in ('index.html', 'index.js', 'index.pck', 'mobile-engine.js'):
     path = game + '/' + asset

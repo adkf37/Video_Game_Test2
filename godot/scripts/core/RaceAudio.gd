@@ -4,9 +4,11 @@ const SCORES := [
 	[preload("res://assets/audio/music_alpine.ogg"), preload("res://assets/audio/music_alpine_drive.ogg")],
 	[preload("res://assets/audio/music_jungle.ogg"), preload("res://assets/audio/music_jungle_drive.ogg")],
 	[preload("res://assets/audio/music_candy.ogg"), preload("res://assets/audio/music_candy_drive.ogg")],
-	[preload("res://assets/audio/music_city.ogg"), preload("res://assets/audio/music_city_drive.ogg")]]
+	[preload("res://assets/audio/music_city.ogg"), preload("res://assets/audio/music_city_drive.ogg")],
+	[preload("res://assets/audio/music_alpine.ogg"), preload("res://assets/audio/music_alpine_drive.ogg")]]
 const AMBIENCE := [preload("res://assets/audio/ambience_alpine.ogg"), preload("res://assets/audio/ambience_jungle.ogg"),
-	preload("res://assets/audio/ambience_candy.ogg"), preload("res://assets/audio/ambience_city.ogg")]
+	preload("res://assets/audio/ambience_candy.ogg"), preload("res://assets/audio/ambience_city.ogg"),
+	preload("res://assets/audio/ambience_alpine.ogg")]
 const SOUNDS := {
 	"pickup": [preload("res://assets/audio/pickup_0.ogg"), preload("res://assets/audio/pickup_1.ogg"), preload("res://assets/audio/pickup_2.ogg")],
 	"throw": [preload("res://assets/audio/throw_0.ogg"), preload("res://assets/audio/throw_1.ogg"), preload("res://assets/audio/throw_2.ogg")],

@@ -24,17 +24,18 @@ func setup(race: Node, course: AlpineTrack) -> void:
 		var side := 1.0 if i % 2 == 0 else -1.0
 		var actor := Node3D.new()
 		add_child(actor)
-		var kind: String = ["polar bear", "coconut", "lollipop", "bus"][track.theme]
+		var kind: String = ["polar bear", "coconut", "lollipop", "bus", "alpaca"][track.theme]
 		match track.theme:
 			0: life._bear(actor, 20 + i)
 			1: life._lemur(actor, 20 + i)
 			2: life._sweet(actor, 20 + i)
 			3: life._bus(actor, 20 + i)
+			RaceCatalog.ANDES: preload("res://scripts/track/AndesDecor.gd").alpaca(actor, i)
 		var home := frame.origin + frame.basis.x * side * (track.half_width + 2.5)
 		home.y = track.ground_height(home)
 		actor.position = home
 		actor.rotation.y = frame.basis.get_euler().y + side * PI * 0.5
-		var sign_node := _sign(frame, side, ["BEAR CROSSING", "COCONUT ZONE", "FALLING SWEETS", "BUS CROSSING"][track.theme])
+		var sign_node := _sign(frame, side, ["BEAR CROSSING", "COCONUT ZONE", "FALLING SWEETS", "BUS CROSSING", "ALPACA CROSSING"][track.theme])
 		var hazard := {"kind": kind, "actor": actor, "frame": frame, "progress": progress,
 			"side": side, "home": home, "sign": sign_node, "phase": i * 4.1,
 			"active": false, "warning": false, "lane": side * (track.half_width + 5),
@@ -149,6 +150,13 @@ func _update_hazard(hazard: Dictionary, running: bool) -> void:
 			actor.position.y += sin(elapsed * 7) * 0.10
 			hazard.width = 2.2
 			hazard.depth = 1.1
+		elif hazard.kind == "alpaca":
+			hazard.width = 1.45
+			hazard.depth = 0.58
+			var stride := sin(travel * TAU * 10)
+			actor.position.y += absf(stride) * 0.075
+			for i in range(4):
+				actor.get_child(i).rotation.x = stride * (0.55 if i in [0, 3] else -0.55)
 		elif hazard.kind == "bus":
 			hazard.width = 3.55
 			hazard.depth = 1.45

@@ -5,6 +5,8 @@ var elapsed := 0.0
 var motions: Array[Dictionary] = []
 
 func build(track: Node3D, theme: int) -> void:
+	if theme == RaceCatalog.ANDES:
+		return # The alpacas live in TrackHazards.
 	for i in range(8):
 		var frame: Transform3D = track.frame_at(0.045 + i * 0.119)
 		var side := -1.0 if i % 2 else 1.0

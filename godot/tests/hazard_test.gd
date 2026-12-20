@@ -17,8 +17,10 @@ func _run() -> void:
 	settings.race_mode = 1
 	settings.difficulty = 2
 	settings.muted = false
-	for course in range(4):
-		settings.course = course
+	var highest_span := 0.0
+	var most_climbing := 0.0
+	for course in range(RaceCatalog.COURSES.size()):
+		settings.set_option("course", course)
 		var scene: Node3D = load("res://scenes/main/Main.tscn").instantiate()
 		root.add_child(scene)
 		current_scene = scene
@@ -26,6 +28,21 @@ func _run() -> void:
 		var race: Node = scene.get_node("RaceManager")
 		var track: AlpineTrack = scene.get_node("Track")
 		var hazards: Node3D = race.hazards
+		var summit := -INF
+		var valley := INF
+		var climb := 0.0
+		var last := track.points[-1]
+		for point in track.points:
+			summit = maxf(summit, point.y)
+			valley = minf(valley, point.y)
+			climb += maxf(0, point.y - last.y)
+			last = point
+		print("PROFILE ", track.course_name, " range=", summit - valley, " ascent=", climb)
+		if course == RaceCatalog.ANDES:
+			check(summit - valley > highest_span and climb > most_climbing, "Andes has the largest elevation range and total ascent")
+			check(hazards.hazards.size() == 3 and hazards.hazards.all(func(h): return h.kind == "alpaca"), "three alpaca crossings")
+		highest_span = maxf(highest_span, summit - valley)
+		most_climbing = maxf(most_climbing, climb)
 		var p1: CharacterBody3D = race.players[0]
 		var p2: CharacterBody3D = race.players[1]
 		var sound: Node = scene.get_node("RaceAudio")

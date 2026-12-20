@@ -42,8 +42,9 @@ try {
   assert.equal(await page.locator('#game').getAttribute('src'),null,'engine stays unloaded until requested');
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'portrait page fits');
   await page.screenshot({path:`${out}/mobile-camp-portrait.png`,fullPage:true});
-  assert.equal(await page.locator('#tilt-option').count(),0,'tilt is disabled');
-  assert.equal(await page.locator('#course option').count(),4);
+  assert.equal(await page.locator('#steering').inputValue(),'tilt');
+  await page.selectOption('#steering','touch');
+  assert.equal(await page.locator('#course option').count(),5);
   assert.equal(await page.locator('#difficulty option').count(),3);
   assert.equal(await page.locator('#breed option').count(),4);
   assert.equal(await page.locator('#sled_style option').count(),4);
@@ -82,7 +83,8 @@ try {
     const b = await page.locator(selector).boundingBox();
     return {x:b.x+b.width/2,y:b.y+b.height/2,radiusX:5,radiusY:5,force:1};
   };
-  const right = {...await point('#right'),id:1}, boost = {...await point('#boost'),id:2};
+  const right = {...await point('#wheel'),id:1}, boost = {...await point('#boost'),id:2};
+  right.x += (await page.locator('#wheel').boundingBox()).width/2-4;
   const before = Number(await page.locator('#energy').getAttribute('value'));
   if (!usingWebkit) {
     const cdp = await context.newCDPSession(page);
@@ -132,14 +134,14 @@ try {
   await page.reload({waitUntil:'networkidle'});
   assert.equal(await page.locator('#course').inputValue(),'3','garage survives refresh');
   // Load every other course with different dogs/sleds and all difficulties.
-  for (const course of [0,1,2]) {
+  for (const course of [0,1,2,4]) {
     await page.locator('#course').selectOption(String(course));
-    await page.locator('#difficulty').selectOption(String(course));
-    await page.locator('#breed').selectOption(String(course));
-    await page.locator('#sled_style').selectOption(String(course));
+    await page.locator('#difficulty').selectOption(String(course % 3));
+    await page.locator('#breed').selectOption(String(course % 3));
+    await page.locator('#sled_style').selectOption(String(course % 3));
     await page.locator('#launch:enabled').click();
     await page.waitForFunction(c=>document.querySelector('#play').dataset.course===String(c) && !document.querySelector('#ready').hidden,course,{timeout:90000});
-    assert.deepEqual(await page.locator('#play').evaluate(el=>[el.dataset.course,el.dataset.difficulty,el.dataset.breed,el.dataset.sled_style]),Array(4).fill(String(course)));
+    assert.deepEqual(await page.locator('#play').evaluate(el=>[el.dataset.course,el.dataset.difficulty,el.dataset.breed,el.dataset.sled_style]),[String(course),...Array(3).fill(String(course % 3))]);
     await page.locator('#start').click(); await raceState(2);
     await page.waitForFunction(()=>Number(document.querySelector('#speed').textContent)>10);
     await page.screenshot({path:`${out}/mobile-course-${course}.png`});
@@ -148,7 +150,7 @@ try {
   }
   if(errors.length) throw new Error(errors.join('\n'));
   if(platformLimitations.length) console.log('WEBKIT LIMITATION: Windows automation uses a dummy audio driver; audio is verified in Chrome, not in this WebKit run.');
-  console.log('MOBILE WEB PASS: portrait/landscape, no motion prompts, engine startup, auto-acceleration, simultaneous steering/boost, touch cancellation, all tracks/difficulties/dogs/sleds, garage persistence, volume, pause, camera, mute, rotation, blur and exit. Physical-phone testing remains outstanding.');
+  console.log('MOBILE WEB PASS: portrait/landscape, no motion prompts in thumb mode, engine startup, auto-acceleration, simultaneous steering/boost, touch cancellation, all tracks/difficulties/dogs/sleds, garage persistence, volume, pause, camera, mute, rotation, blur and exit. Physical-phone testing remains outstanding.');
 } catch (error) {
   await page.screenshot({path:`${out}/failure.png`,fullPage:true}).catch(()=>{});
   console.log('MOBILE FAILURE',JSON.stringify({errors,ui:await page.evaluate(()=>({state:document.querySelector('#play').dataset.raceState,camera:document.querySelector('#camera').textContent,paused:!document.querySelector('#paused').hidden}))}));

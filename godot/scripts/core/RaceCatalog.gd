@@ -1,6 +1,7 @@
 class_name RaceCatalog
 extends RefCounted
-const COURSES := ["Alpine Valley", "Jungle Rush", "Candy Kingdom", "City Sprint"]
+const COURSES := ["Alpine Valley", "Jungle Rush", "Candy Kingdom", "City Sprint", "Andes Pass"]
+const ANDES := 4
 const DIFFICULTIES := ["Easy", "Medium", "Hard"]
 const MODES := ["Solo + 3 rivals", "2 players + 2 rivals"]
 const BREEDS := ["Huskies", "Corgis", "Mastiffs", "Chihuahuas"]

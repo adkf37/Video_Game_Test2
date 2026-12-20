@@ -9,7 +9,7 @@ func _process(_delta: float) -> void:
 	queue_redraw()
 
 func _map(point: Vector3) -> Vector2:
-	return Vector2(point.x, point.z) * 0.84 + size * 0.5
+	return Vector2(point.x, point.z) * (0.61 if track.theme == RaceCatalog.ANDES else 0.84) + size * 0.5
 
 func _draw() -> void:
 	if not track or track.points.is_empty():

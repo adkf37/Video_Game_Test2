@@ -36,11 +36,12 @@ Saves on the original `run.app` address stay there; the new address has its own 
 
 ## Automatic updates from GitHub
 
-The [Dogsled Kart web workflow](https://github.com/adkf37/Video_Game_Test2/actions/workflows/dogsled-web.yml) runs on pushes to `main`. A push whose head commit message contains `[build only]` tests and packages without deploying. Use **Run workflow** on `main` to deploy the current version manually. The existing PowerShell deploy script also remains available.
+The [Dogsled Kart web workflow](https://github.com/adkf37/Video_Game_Test2/actions/workflows/dogsled-web.yml) runs on pushes to `main`. A push whose head commit message contains `[build only]` tests and packages without deploying. Use **Run workflow** on `main` to deploy the current version manually. Prefer the workflow for releases. Manual image updates alone will leave traffic pinned to the previous revision.
 
 1. The build job verifies the official Godot 4.6.3 editor and template downloads, imports audio, exports both launchers, runs steering, race and mobile checks, and tests the nginx container. Only a tested image and public reference files are passed to the deployment job.
 2. The deployment job checks that the commit is still current, signs in with short-lived Google credentials, pushes the image and updates the existing game service. It does not change public access, runtime identity, DNS or scaling settings.
-3. The final check compares the live build metadata, desktop, mobile, game package and compressed WebAssembly with the prepared version. A failure here is **after** deployment. Inspect the revision and restore the previous known-good traffic allocation in Cloud Run if needed.
+3. The job records the serving revision and build ID, then stages the new image at the game-candidate tag with zero production traffic. It checks the launchers, steering code, package and compressed WebAssembly before switching traffic. It repeats verification at the public URL. If promotion or live verification fails, it checks traffic, restores the old revision and verifies its build ID. The workflow stays red so the failed commit is visible.
+4. The script expects one revision serving 100% and stops on unexpected splits. For a gameplay problem reported later, use Cloud Run → Dogsled Kart → Manage traffic to send 100% to the previous revision listed in the last release log. Revert or fix the offending code on main before another release. A canceled runner or Cloud Run outage may require the same manual recovery.
 
 ### One-time authorization
 

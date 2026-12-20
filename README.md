@@ -16,7 +16,7 @@ The launcher checks PATH and Downloads; supply `-GodotPath 'C:\path\to\Godot.exe
 
 **[Play in your browser](https://dogsledkart.cloud.run).** The [web workflow](https://github.com/adkf37/Video_Game_Test2/actions/workflows/dogsled-web.yml) tests pushes to `main` and deploys passing builds to Cloud Run by default. See [web deployment](docs/web-deployment.md) for setup and manual releases.
 
-**[Phone version](https://dogsledkart.cloud.run/mobile):** All four tracks, three difficulties, four dog breeds and four sleds. Hold your phone sideways and use the touch arrows. Acceleration is automatic; buttons cover boost, brake/reverse, drift and throwing a Golden Bone. Pause offers musher view, recovery, volume and sound. Tilt is disabled. Mobile settings and records are separate from desktop; shared-keyboard split-screen is on the desktop page. See [mobile testing](docs/mobile-testing.md).
+**[Phone version](https://dogsledkart.cloud.run/mobile):** All five tracks, three difficulties, four dog breeds and four sleds. Hold your phone sideways and lower the edge you want to turn toward. Tap the steering meter to recenter or choose the thumb pad in Pause. Acceleration is automatic; buttons cover boost, brake/reverse, drift and throwing a Golden Bone. Pause offers musher view, recovery, volume and sound. Mobile settings and records are separate from desktop; shared-keyboard split-screen is on the desktop page. See [mobile testing](docs/mobile-testing.md).
 
 ## Tracks and garage
 
@@ -24,6 +24,7 @@ The launcher checks PATH and Downloads; supply `-GodotPath 'C:\path\to\Godot.exe
 - **Jungle Rush:** palms, vines, a waterfall, temple and ring-tailed lemurs and toucans.
 - **Candy Kingdom:** spiral lollipops, cupcakes, gumdrops and a frosted castle and waving gingerbread spectators.
 - **City Sprint:** rolling city streets, buses, buildings, streetlights and a clock tower and bobbing pigeons.
+- **Andes Pass** climbs nearly 72 metres per lap. Look for striped flags, a glacial lake and three alpaca crossings.
 
 Every course now has stronger climbs and descents. Smoother meshes, finer surface grain and additional prop detail retain the colorful procedural style.
 
@@ -97,7 +98,7 @@ Paths below are relative to `godot/`:
 - `scripts/vehicle/SledController.gd`: movement, collisions and Golden Bone pickups/throws.
 - `scripts/vehicle/DogTeam.gd`, `DogModels.gd`, `SledStyles.gd`: procedural models.
 - `scripts/core/RaceItems.gd`: Golden Bone pickups, throws and respawning.
-- `scripts/track/AlpineTrack.gd`, `BiomeDecor.gd`: the four courses.
+- `scripts/track/AlpineTrack.gd`, `BiomeDecor.gd`: the five courses, including `AndesDecor.gd`.
 - `scripts/track/CityDecor.gd`, `TrackLife.gd`: city scenery and roadside characters.
 - `scripts/camera/ChaseCamera.gd`, `SplitScreen.gd`: chase/POV and shared-world split-screen.
 - `scripts/track/LapTracker.gd`: continuous route validation.

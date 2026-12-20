@@ -22,7 +22,7 @@ chmod +x "$godot"
 # first import finishes. Warm the cache, then run the strict import and export.
 "$godot" --headless --path godot --import >"$tmp/import.log" 2>&1 || { tail -100 "$tmp/import.log"; exit 1; }
 python3 tools/build_web.py --godot "$godot" "$@"
-for suite in race_smoke mobile_test; do
+for suite in race_smoke mobile_test hazard_test; do
   timeout 120 "$godot" --headless --path godot --fixed-fps 60 --script "res://tests/$suite.gd" 2>&1 | tee "$tmp/$suite.log"
   grep -Eq 'RESULT: [1-9][0-9]* checks, 0 failures' "$tmp/$suite.log"
   if grep -q 'SCRIPT ERROR:' "$tmp/$suite.log"; then exit 1; fi

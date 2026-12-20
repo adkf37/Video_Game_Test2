@@ -1,6 +1,6 @@
 class_name AlpineTrack
 extends Node3D
-## Four themed spline courses; road width follows the selected difficulty.
+## Themed spline courses; road width follows the selected difficulty.
 const SAMPLES := 320
 var half_width := 8.0
 var theme := 0
@@ -37,6 +37,10 @@ func _ready() -> void:
 		snow = AlpineArt.material(Color("#9aa5ad"))
 		trail = AlpineArt.material(Color("#455665"))
 		bank = AlpineArt.material(Color("#b7a79a"))
+	elif theme == RaceCatalog.ANDES:
+		snow = AlpineArt.material(Color("#a56d55"))
+		trail = AlpineArt.material(Color("#f2e7d2"))
+		bank = AlpineArt.material(Color("#d3a35f"))
 	for mat in [snow, trail, bank, wood, pine]:
 		AlpineArt.add_grain(mat)
 	rng.seed = 2048
@@ -64,6 +68,14 @@ func _build_path() -> void:
 		anchors = [Vector3(0, 0, 80), Vector3(-50, 0, 80), Vector3(-88, 3, 48), Vector3(-83, 6, 2), Vector3(-105, 3, -36), Vector3(-75, 0, -78), Vector3(-22, 2, -82), Vector3(20, 5, -62), Vector3(70, 2, -82), Vector3(108, 0, -42), Vector3(88, 4, 0), Vector3(100, 3, 42), Vector3(55, 0, 77)]
 	elif theme == 3:
 		anchors = [Vector3(0, 0, 86), Vector3(-56, 1, 86), Vector3(-104, 3, 54), Vector3(-108, 7, 0), Vector3(-90, 5, -51), Vector3(-42, 2, -86), Vector3(6, 0, -83), Vector3(47, 3, -65), Vector3(101, 6, -52), Vector3(115, 4, -3), Vector3(83, 2, 40), Vector3(46, 0, 78)]
+	elif theme == RaceCatalog.ANDES:
+		# Heights are in metres. Three passes with a level home straight.
+		anchors = [
+			Vector3(0, 0, 103), Vector3(-55, 2, 103), Vector3(-116, 16, 82),
+			Vector3(-142, 30, 32), Vector3(-114, 25, -17), Vector3(-82, 10, -69),
+			Vector3(-43, 14, -113), Vector3(15, 30, -112), Vector3(60, 38, -76),
+			Vector3(116, 26, -68), Vector3(151, 10, -20), Vector3(132, 4, 32),
+			Vector3(80, 16, 50), Vector3(44, 6, 91), Vector3(24, 0, 103)]
 	for i in range(SAMPLES):
 		var t := float(i) / SAMPLES * anchors.size()
 		var j := int(t)
@@ -75,7 +87,8 @@ func _build_path() -> void:
 		var point := 0.5 * ((2.0 * b) + (-a + c) * f + (2.0*a - 5.0*b + 4.0*c - d)*f*f + (-a + 3.0*b - 3.0*c + d)*f*f*f)
 		# Broad climbs and descents, with a level start/finish apron.
 		var phase := float(i) / SAMPLES * TAU
-		point.y = point.y * 1.85 + (1.0 - cos(phase * 2.0)) * 1.5
+		if theme != RaceCatalog.ANDES:
+			point.y = point.y * 1.85 + (1.0 - cos(phase * 2.0)) * 1.5
 		points.append(point)
 	lengths.append(0.0)
 	for i in range(SAMPLES):
@@ -113,12 +126,18 @@ func _vertex(index: int, offset: float, rise: float) -> Vector3:
 	var point := points[index % SAMPLES]
 	var forward := (points[(index + 1) % SAMPLES] - points[posmod(index - 1, SAMPLES)]).normalized()
 	var right := forward.cross(Vector3.UP).normalized()
+	if theme == RaceCatalog.ANDES and absf(offset) >= 40:
+		point.y = 0
 	return point + right * offset + Vector3.UP * rise
 
 func _build_ribbon() -> void:
 	# The flat six-metre first cut gives space to save a slide; deeper terrain tapers away.
 	var widths := [-40.0, -half_width - 14, -half_width - 6, -half_width, half_width, half_width + 6, half_width + 14, 40.0]
 	var heights := [-3.2, -0.4, 0.1, 0.0, 0.0, 0.1, -0.4, -3.2]
+	if theme == RaceCatalog.ANDES:
+		# Extend the flanks down to the valley floor, including below the summit.
+		heights[0] = -5.0
+		heights[7] = -5.0
 	var road_mesh := ArrayMesh.new()
 	for strip in range(widths.size() - 1):
 		var surface := SurfaceTool.new()
@@ -152,6 +171,9 @@ func _build_ribbon() -> void:
 	shape.position.y = -4
 
 func _build_scenery() -> void:
+	if theme == RaceCatalog.ANDES:
+		preload("res://scripts/track/AndesDecor.gd").build(self)
+		return
 	if theme == 3:
 		CityDecor.build(self)
 		return
@@ -279,6 +301,12 @@ func _apply_environment() -> void:
 		world.environment.fog_light_color = Color("#acbdcb")
 		world.environment.ambient_light_color = Color("#c4d6e5")
 
+	elif theme == RaceCatalog.ANDES:
+		world.environment.background_color = Color("#81c7e4")
+		world.environment.fog_light_color = Color("#ffdfbf")
+		world.environment.ambient_light_color = Color("#eadbfa")
+		world.environment.fog_density = 0.0024
+
 func ground_height(pos: Vector3) -> float:
 	var near_point := nearest(pos)
 	var distance: float = near_point.distance
@@ -291,4 +319,6 @@ func ground_height(pos: Vector3) -> float:
 		return y + inverse_lerp(half_width, half_width + 6, distance) * 0.1
 	if distance <= half_width + 14:
 		return y + lerpf(0.1, -0.4, inverse_lerp(half_width + 6, half_width + 14, distance))
+	if theme == RaceCatalog.ANDES:
+		return maxf(-3.5, lerpf(y - 0.4, -5, inverse_lerp(half_width + 14, 40, distance)))
 	return y + lerpf(-0.4, -3.2, inverse_lerp(half_width + 14, 40, distance))

@@ -40,7 +40,7 @@ func _ready() -> void:
 		for key in ["course", "difficulty", "breed", "sled_style"]:
 			var raw = JavaScriptBridge.eval("new URLSearchParams(location.search).get('%s')" % key)
 			if raw is String and raw.is_valid_int():
-				set(key, clampi(raw.to_int(), 0, 2 if key == "difficulty" else 3))
+				set(key, clampi(raw.to_int(), 0, 2 if key == "difficulty" else (RaceCatalog.COURSES.size() - 1 if key == "course" else 3)))
 		race_mode = 0
 		mobile_input = preload("res://scripts/core/MobileBridge.gd").new()
 		add_child(mobile_input)
@@ -158,7 +158,7 @@ func _write_preferences(config: ConfigFile) -> void:
 func set_option(key: String, value: int) -> void:
 	if key not in ["course", "difficulty", "breed", "sled_style", "race_mode", "breed2", "sled_style2"]:
 		return
-	var maximum := 1 if key == "race_mode" else (2 if key == "difficulty" else 3)
+	var maximum := 1 if key == "race_mode" else (2 if key == "difficulty" else (RaceCatalog.COURSES.size() - 1 if key == "course" else 3))
 	set(key, clampi(value, 0, maximum))
 	if not practice_run:
 		var config := ConfigFile.new()

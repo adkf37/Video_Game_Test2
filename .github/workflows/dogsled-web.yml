@@ -23,12 +23,17 @@ jobs:
       - name: Check controls and export with Godot 4.6.3
         run: |
           node web/test-steering.mjs
+          python3 tools/test_release_web.py
           bash tools/export_ci.sh
       - name: Build and check the release container
         run: |
           docker build -t dogsled-test build/cloudrun
           docker run -d --name dogsled-test -p 127.0.0.1:8080:8080 dogsled-test
           python3 tools/verify_web.py http://127.0.0.1:8080
+      - name: Drive Andes Pass with simulated phone movement in Chrome
+        run: |
+          npm ci --prefix web --ignore-scripts --no-audit --no-fund
+          node web/test-tilt.mjs
       - name: Package the tested image and reference files
         run: |
           docker save dogsled-test | gzip -1 > dogsled.tar.gz
@@ -86,6 +91,5 @@ jobs:
           gcloud auth configure-docker us-central1-docker.pkg.dev --quiet
           docker tag dogsled-test "$RELEASE"
           docker push "$RELEASE"
-          gcloud run services update dogsled-kart --project="$PROJECT" --region="$REGION" --image="$RELEASE" --quiet
-      - name: Verify the public desktop and mobile releases
-        run: python3 tools/verify_web.py https://dogsledkart.cloud.run
+      - name: Test candidate, promote, verify live and restore traffic on failure
+        run: python3 tools/release_web.py
