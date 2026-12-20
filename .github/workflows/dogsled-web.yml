@@ -1,0 +1,31 @@
+name: Dogsled Kart web
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dogsled-production
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.repository == 'adkf37/Video_Game_Test2' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Check controls and export with Godot 4.6.3
+        run: |
+          node web/test-steering.mjs
+          bash tools/export_ci.sh
+      - name: Build and check the release container
+        run: |
+          docker build -t dogsled-test build/cloudrun
+          docker run -d --name dogsled-test -p 127.0.0.1:8080:8080 dogsled-test
+          python3 tools/verify_web.py http://127.0.0.1:8080
