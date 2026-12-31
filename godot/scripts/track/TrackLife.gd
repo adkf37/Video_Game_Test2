@@ -10,8 +10,10 @@ func build(track: Node3D, theme: int) -> void:
 	for i in range(8):
 		var frame: Transform3D = track.frame_at(0.045 + i * 0.119)
 		var side := -1.0 if i % 2 else 1.0
-		var pos: Vector3 = frame.origin + frame.basis.x * side * (track.half_width + 10 + (i % 3) * 2)
-		if track.nearest(pos).distance < track.half_width + 8:
+		# Leave space behind the rails for the spectators and parked buses.
+		var clearance := 4.5 if theme == 3 else 3.0
+		var pos: Vector3 = frame.origin + frame.basis.x * side * (track.outer_edge + clearance + 0.5)
+		if track.nearest(pos).distance < track.outer_edge + clearance:
 			continue
 		pos.y = track.ground_height(pos)
 		var prop := Node3D.new()
@@ -25,9 +27,11 @@ func build(track: Node3D, theme: int) -> void:
 			3: _bus(prop, i)
 		_watch(prop, "bus" if theme == 3 else ("sway" if theme == 2 else "breathe"), i)
 		if i % 2 == 0:
+			var companion_pos := pos + frame.basis.z * 7
+			if track.nearest(companion_pos).distance < track.outer_edge + 1.5:
+				continue
 			var companion := Node3D.new()
 			add_child(companion)
-			var companion_pos := pos + frame.basis.z * 7 + frame.basis.x * side * 4
 			companion_pos.y = track.ground_height(companion_pos)
 			companion.position = companion_pos
 			companion.rotation.y = prop.rotation.y

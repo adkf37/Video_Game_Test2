@@ -13,7 +13,7 @@ Movement and contact constants live in `godot/scripts/vehicle/SledTuning.gd`. Ga
 | Drift turn multiplier | 1.3 |
 | First / second cut additional deceleration | 8 / 32 m/s squared |
 | Turbo capacity / duration | 3 charges / 3 seconds |
-| Recovery penalty | 3 seconds |
+| Manual recovery / guardrail contact penalty | 3 / 0 seconds |
 | Bounce restitution | 0.6 |
 | Pair collision cooldown | 0.3 seconds |
 | Maximum bump impulse | 45 m/s |

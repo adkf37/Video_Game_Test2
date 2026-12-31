@@ -31,6 +31,17 @@ def voice(midi, duration, kind="pluck"):
     elif kind == "keys":
         tone = np.sin(phase + .6*np.sin(phase*2)*np.exp(-t*6)) + .1*np.sin(phase*3)
         env = np.exp(-t*2.7)
+    elif kind == "synth":
+        # Detuned, band-limited saw stack with a short filter sweep.
+        tone = sum((np.sin(phase*k*.996) + np.sin(phase*k*1.004)) *
+                   np.exp(-t*(k-1)*2.4)/(2*k) for k in range(1, 10))
+        env = .7 + .3*np.exp(-t*14)
+    elif kind == "mallet":
+        tone = np.sin(phase) + .45*np.sin(phase*4.02)*np.exp(-t*32)
+        env = np.exp(-t*8)
+    elif kind == "pixel":
+        tone = sum(np.sin(phase*k)/k for k in (1, 3, 5, 7))
+        env = np.exp(-t*4)
     else:
         tone = np.sin(phase) + .3*np.sin(phase*2) + .14*np.sin(phase*3) + .05*np.sin(phase*5)
         env = np.exp(-t*5)
@@ -41,6 +52,16 @@ def drum(kind):
     noise = RNG.uniform(-1, 1, len(t))
     if kind == "kick":
         return np.sin(2*np.pi*(52*t + 6*(1-np.exp(-t*35))))*np.exp(-t*20)
+    if kind == "club":
+        return np.tanh(1.8*np.sin(2*np.pi*(49*t + 4*(1-np.exp(-t*48)))))*np.exp(-t*12)
+    if kind == "clap":
+        bursts = sum(np.where(t >= dt, np.exp(-(t-dt)*160), 0) for dt in (0, .011, .023))
+        return (noise - .55*np.roll(noise, 1))*(bursts + .35*np.exp(-t*21))
+    if kind in ("low", "high"):
+        freq = 145 if kind == "low" else 215
+        return (np.sin(2*np.pi*(freq*t + .5*(1-np.exp(-t*60)))) + .22*noise)*np.exp(-t*24)
+    if kind == "open":
+        return (noise - np.roll(noise, 1))*np.exp(-t*24)*.5
     if kind == "snare":
         return (.65*noise + .35*np.sin(2*np.pi*185*t))*np.exp(-t*30)
     if kind == "wood":
@@ -106,9 +127,8 @@ def _trim(x, seconds=None, floor_db=-50, release=.04):
     x[-fade:] *= np.linspace(1, 0, fade)[:, None]
     return x
 
-def score(theme, root, bpm, lead):
-    """Writes a melodic stem and a drums/hat stem that sum to the full arrangement."""
-    beat = 60/bpm
+def alpine_score():
+    root, beat = 62, 60/126
     shape = (round(64*beat*RATE), 2)
     base, drive = np.zeros(shape), np.zeros(shape)
     phrases = [[0,4,7,9,7,4,2,4], [5,9,12,9,7,5,4,2], [9,12,14,12,9,7,4,7], [7,11,14,12,11,7,2,-1],
@@ -118,7 +138,7 @@ def score(theme, root, bpm, lead):
         chord = chords[bar % 4]
         for step, note in enumerate(phrases[bar % 8]):
             octave = 12 if bar >= 8 and step in (2,6) else 0
-            place(base, voice(root+12+note+octave, beat*.75, lead), (bar*4+step*.5)*beat, .24, -.15, True)
+            place(base, voice(root+12+note+octave, beat*.75), (bar*4+step*.5)*beat, .24, -.15, True)
             if step % 2:
                 place(base, voice(root+chord[(step//2)%3], beat*.7, "keys"), (bar*4+step*.5)*beat, .11, .48, True)
         for b in (0,1.5,2,3.5):
@@ -129,9 +149,12 @@ def score(theme, root, bpm, lead):
                 place(base, voice(root+note, beat*1.8, "keys"), (bar*4+b)*beat, .075, -.5, True)
             place(drive, drum("kick"), (bar*4+b)*beat, .3, 0, True)
         for b in (1,3):
-            place(drive, drum("wood" if theme == "jungle" else "snare"), (bar*4+b)*beat, .17, .1, True)
+            place(drive, drum("snare"), (bar*4+b)*beat, .17, .1, True)
         for b in np.arange(0,4,.5):
             place(drive, drum("hat"), (bar*4+b)*beat, .07 if b % 1 else .11, -.3, True)
+    save_score("alpine", base, drive, beat)
+
+def save_score(theme, base, drive, beat):
     # Circular room taps preserve tails across the loop boundary.
     for stem in (base, drive):
         stem += np.roll(stem[:, ::-1], round(beat*.75*RATE), axis=0)*.14
@@ -139,6 +162,119 @@ def score(theme, root, bpm, lead):
     gain = .72 / np.max(np.abs(base + drive))
     save(f"music_{theme}", base, quality=4, gain=gain)
     save(f"music_{theme}_drive", drive, quality=4, gain=gain)
+
+def score(theme, bpm, steps, chords, phrases, arrange):
+    """16 bars on an eighth-note grid. Chords are voiced low to high, melody in MIDI."""
+    step = 30/bpm
+    shape = (round(16*steps*step*RATE), 2)
+    base, drive = np.zeros(shape), np.zeros(shape)
+    for bar in range(16):
+        chord = chords[bar % len(chords)]
+        phrase = phrases[bar % len(phrases)]
+
+        def note(at, pitch, length, timbre, gain, pan=0):
+            place(base, voice(pitch, length*step, timbre), (bar*steps+at)*step, gain, pan, True)
+
+        def hits(kind, times, gain, pan=0):
+            for at in times:
+                place(drive, drum(kind), (bar*steps+at)*step, gain, pan, True)
+
+        arrange(bar, chord, phrase, note, hits)
+    if theme == "city":
+        # Duck on every kick and swell into the offbeat, locked to the drum layer.
+        phase = np.arange(len(base))*64/len(base) % 1
+        base *= (.31 + .69*(1 - np.exp(-phase*6)))[:, None]
+    save_score(theme, base, drive, 2*step)
+
+def city(bar, chord, phrase, note, hits):
+    hits("club", (0, 2, 4, 6), .56)
+    hits("clap", (2, 6), .24)
+    hits("open", (1, 3, 5, 7), .17, .25)
+    if bar >= 8:
+        hits("hat", (1.5, 3.5, 5.5, 7.5), .11, -.3)
+    if bar % 8 == 7:
+        hits("snare", (6.5, 7, 7.5, 7.75), .16)
+    for at in (1, 3, 5, 7):
+        note(at, chord[0]-24, .95, "synth", .34)
+    for at in (0, 3.5, 6):
+        for pitch in chord:
+            note(at, pitch, 1.4, "synth", .095, -.45)
+    for at, pitch in phrase:
+        note(at, pitch, 1.15, "synth", .21, .15)
+        if bar >= 8:
+            note(at+.5, pitch+12, .64, "keys", .115, .6)
+
+def jungle(bar, chord, phrase, note, hits):
+    hits("kick", (0, 3, 5.5), .42)
+    hits("wood", (0, 3, 6) if bar % 2 == 0 else (2, 4), .24, -.4)
+    hits("high", (1.5, 4.5, 7), .23, .4)
+    hits("low", (2.5, 6.5), .33, .2)
+    hits("hat", np.arange(.5, 8), .12, -.25)
+    if bar % 4 == 3:
+        hits("high", (5, 5.5, 6, 7.5), .22, -.25)
+    for at, pitch in [(0, chord[0]), (3, chord[2]), (5.5, chord[0])]:
+        note(at, pitch-24, 1.9, "bass", .45)
+    for i, at in enumerate((0, 1.5, 2.5, 4, 5.5, 7)):
+        note(at, chord[i % 3], 1.6, "mallet", .33, -.36)
+    for at, pitch in phrase:
+        note(at, pitch, 1.65, "flute", .22, .23)
+        if bar >= 8:
+            note(at+.5, pitch+12, .9, "mallet", .15, .55)
+
+def candy(bar, chord, phrase, note, hits):
+    hits("kick", (0, 4, 5.33), .37)
+    hits("snare", (2, 6), .21)
+    hits("hat", (0, 1.33, 2, 3.33, 4, 5.33, 6, 7.33), .15, -.35)
+    for at, pitch in [(0, chord[0]), (4, chord[2])]:
+        note(at, pitch-24, 2.6, "bass", .43)
+    for at in (2, 6):
+        for pitch in chord:
+            note(at, pitch, 1, "keys", .18, .4)
+    for at, pitch in phrase:
+        swung = at + (1/3 if at % 2 else 0)
+        note(swung, pitch, .85, "pixel", .23, -.18)
+        if bar >= 8 or at % 2 == 0:
+            note(swung, pitch+12, 1.7, "bell", .12, .24)
+
+def andes(bar, chord, phrase, note, hits):
+    # Two groups of three with a longer, answering flute line.
+    hits("kick", (0, 3), .48)
+    hits("low", (2, 5) if bar % 2 else (5,), .28, -.15)
+    hits("wood", (3,), .19, .36)
+    hits("open", (1, 2, 4, 5), .10, -.45)
+    note(0, chord[0]-24, 3, "bass", .45)
+    note(3, chord[2]-24, 2.8, "bass", .33)
+    for at, i in enumerate((0, 2, 1, 0, 1, 2)):
+        note(at, chord[i], 1.75, "pluck", .19, -.45)
+        if bar >= 8:
+            note(at+.08, chord[i]+12, 1.3, "pluck", .09, .48)
+    for at, pitch in phrase:
+        note(at, pitch, 2.75 if at in (0, 3) else 1, "flute", .27, .18)
+
+def course_scores():
+    alpine_score()
+    score("jungle", 116, 8,
+          [(62,65,69), (65,69,72), (67,71,74), (62,65,69)],
+          [[(1,74),(3,77),(6,81)], [(0,79),(2,77),(5,72),(7,69)],
+           [(1,71),(3,74),(4.5,79)], [(0,77),(3,74),(6.5,72)],
+           [(0,69),(2,74),(4,77),(6,81)], [(1,84),(4,81),(6,77)],
+           [(0,79),(2,76),(5,74),(7,71)], [(1,72),(3,74)]], jungle)
+    score("candy", 144, 8,
+          [(65,69,72), (62,65,69), (67,70,74), (60,64,67)],
+          [[(0,77),(1,81),(2,84),(4,81),(7,77)], [(0,74),(2,77),(3,76),(4,74)],
+           [(0,70),(1,74),(2,79),(5,77),(6,74)], [(0,76),(3,72),(4,79),(6,76)],
+           [(0,81),(2,84),(3,81),(4,77),(6,72)], [(1,74),(2,77),(4,81),(6,84)],
+           [(0,82),(2,79),(4,74),(5,77),(6,79)], [(0,76),(2,72),(4,76),(7,79)]], candy)
+    score("city", 128, 8,
+          [(57,60,64), (64,67,71), (65,69,72), (62,65,69)],
+          [[(.5,76),(2,72),(3.5,76),(5.5,81)], [(1,79),(2.5,76),(5,71),(7,74)],
+           [(.5,72),(2,77),(3.5,76),(6,72)], [(1,69),(4,74),(5.5,77)],
+           [(.5,81),(2,76),(3.5,81),(5,84),(7,81)], [(1,83),(3,79),(5.5,76)],
+           [(.5,77),(2,81),(4.5,79),(6,77)], [(1,74),(2.5,69),(5,72),(7,74)]], city)
+    score("andes", 156, 6,
+          [(64,67,71), (60,64,67), (67,71,74), (62,66,69)],
+          [[(0,76),(3,79)], [(0,84),(3,83),(5,79)], [(0,74),(3,71),(5,74)], [(0,78),(3,76)],
+           [(0,83),(3,79),(5,76)], [(0,72),(3,76),(5,79)], [(0,83),(3,86)], [(0,81),(3,78),(5,74)]], andes)
 
 def jingle(name, notes, spacing, shift=0):
     mix = np.zeros((round(JINGLE_SECONDS[name]*RATE), 2))
@@ -316,12 +452,23 @@ def ambience():
     city += spectral(length, 500, 2400)*.07*(1 + .3*cycles(length, 9))
     save("ambience_city", city, peak=.5, quality=4)
 
+def andes_ambience():
+    # High wind in the pass and distant whistles with a valley echo.
+    length = 16.0
+    gusts = .6 + .28*cycles(length, 2) + .12*cycles(length, 5)
+    air = spectral(length, 170, 1500, -.45)*gusts + spectral(length, 2400, 4800)*.09*gusts**2
+    for when, pan in [(2.4, -.7), (10.5, .65), (11.1, .58)]:
+        call = chirp(1650, 930, .47)
+        place(air, call, when, .45, pan, True)
+        place(air, call, when+.35, .19, -pan, True)
+    save("ambience_andes", air, peak=.5)
+
 def write_readme():
     (OUT/"README.md").write_text("# Audio\n\nProcedural scores and effects are generated by `tools/build_audio.py`; impacts, dog voices and menu clicks are processed CC0 recordings (see `CREDITS.md`). 44.1 kHz Ogg Vorbis. Each course has a melodic stem and a synchronised drums stem for dynamic intensity, plus an ambience bed. Speed-reactive sled Foley and dog panting are seamless loops. Regenerate with Python, numpy and ffmpeg; sources are in `tools/audio_sources`. Runtime builds use the checked-in Ogg files.\n", encoding="utf-8")
 
 if __name__ == "__main__":
-    for args in [("alpine",62,126,"pluck"), ("jungle",67,132,"flute"), ("candy",63,138,"bell"), ("city",57,130,"keys")]:
-        score(*args)
+    course_scores()
+    andes_ambience()
     effects()
     dogs()
     ui_sounds()

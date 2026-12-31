@@ -185,7 +185,7 @@ func _process(delta: float) -> void:
 				continue
 			player_times[i] += delta
 			recovery_wait[i] = maxf(0, recovery_wait[i] - delta)
-			if (Input.is_action_just_pressed(players[i].input_prefix() + "recover") or players[i].position.y < -8) and recovery_wait[i] <= 0:
+			if Input.is_action_just_pressed(players[i].input_prefix() + "recover") and recovery_wait[i] <= 0:
 				recover(i)
 		race_time = player_times[0]
 		recovery_cooldown = recovery_wait[0]
@@ -204,8 +204,15 @@ func menu() -> void:
 func _physics_process(_delta: float) -> void:
 	if state == RaceState.RACING:
 		for i in range(players.size()):
-			if players[i] not in finish_order:
-				player_trackers[i].sample(track.nearest(players[i].global_position).progress)
+			var player := players[i]
+			if player in finish_order:
+				continue
+			var nearest: Dictionary = track.nearest(player.global_position)
+			# A fall through the ground is the only automatic reset.
+			if player.global_position.y < -8:
+				_return_to_trail(i, nearest.progress, true)
+			else:
+				player_trackers[i].sample(nearest.progress)
 	if state in [RaceState.RACING, RaceState.FINISHED]:
 		for rival in rivals:
 			if not rival.finished:
@@ -250,21 +257,37 @@ func showing_final_lap(index: int) -> bool:
 func recover(index: int = 0) -> void:
 	if state != RaceState.RACING or players[index] in finish_order:
 		return
+	_return_to_trail(index, track.nearest(players[index].global_position).progress, false)
+
+func _return_to_trail(index: int, progress: float, automatic: bool) -> void:
 	var player := players[index]
-	var progress: float = track.nearest(player.global_position).progress
 	var frame: Transform3D = track.frame_at(progress)
-	# Offset a recovery if another active racer is occupying the center line.
-	for other in get_tree().get_nodes_in_group("racers"):
-		if other != player and other.can_drive() and other.global_position.distance_to(frame.origin) < 4:
-			frame.origin += frame.basis.x * (3.0 if index == 0 else -3.0)
+	# Prefer the center, then try both passing lanes before settling for the most space.
+	var best_clearance := -1.0
+	var center := frame.origin
+	for offset: float in [0.0, 3.5, -3.5, track.half_width - 1.5, 1.5 - track.half_width]:
+		var candidate := center + frame.basis.x * offset
+		var clearance := INF
+		for other in players + rivals:
+			if other != player and other.can_drive():
+				clearance = minf(clearance, other.global_position.distance_to(candidate))
+		if clearance > best_clearance:
+			frame.origin = candidate
+			best_clearance = clearance
+		if clearance >= 3.5:
 			break
+	var carried_bone: bool = player.has_bone
 	player.reset_to(frame)
 	player_trackers[index].rebase(progress)
-	player_times[index] += SledTuning.RECOVERY_PENALTY
+	if automatic:
+		player.has_bone = carried_bone
+	else:
+		player_times[index] += SledTuning.RECOVERY_PENALTY
 	recovery_wait[index] = 2.0
 	race_time = player_times[0]
 	recovery_cooldown = recovery_wait[0]
-	announcement.emit(("P%d  /  " % (index + 1) if players.size() == 2 else "") + "BACK ON TRAIL   +3s")
+	var prefix := "P%d  /  " % (index + 1) if players.size() == 2 else ""
+	announcement.emit(prefix + ("BACK ON TRAIL" if automatic else "BACK ON TRAIL   +3s"))
 
 func tracker_for(racer: Node) -> Node:
 	var index := players.find(racer)

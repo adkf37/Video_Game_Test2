@@ -14,9 +14,10 @@ static func build(track: Node3D, theme: int) -> void:
 	var purple := AlpineArt.material(Color("#aa8bc4"))
 	for i in range(150):
 		var frame: Transform3D = track.frame_at(rng.randf())
-		var distance := rng.randf_range(track.half_width + 7, 52)
+		var clearance: float = track.outer_edge + (1.0 if theme == 1 else 3.2)
+		var distance := rng.randf_range(clearance, 52)
 		var pos: Vector3 = frame.origin + frame.basis.x * distance * (-1.0 if i % 2 == 0 else 1.0)
-		if track.nearest(pos).distance < track.half_width + 5:
+		if track.nearest(pos).distance < clearance:
 			continue
 		pos.y = track.ground_height(pos)
 		var prop := Node3D.new()

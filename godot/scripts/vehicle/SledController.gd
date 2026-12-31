@@ -152,6 +152,8 @@ func _physics_process(delta: float) -> void:
 			ground_seam = true
 	if ground_seam:
 		_cross_ground_seam(intended_position)
+	if active and offroad:
+		_guardrail_contact()
 	if active and controls.get("throw_item", false):
 		try_throw()
 	var actual_speed := Vector2(get_real_velocity().x, get_real_velocity().z).length()
@@ -159,6 +161,46 @@ func _physics_process(delta: float) -> void:
 	if is_on_floor():
 		var slope := asin(clampf(forward.dot(get_floor_normal()), -0.35, 0.35))
 		visual.rotation.x = lerp_angle(visual.rotation.x, -slope, delta * 6.0)
+
+func _guardrail_contact() -> void:
+	# Test after movement so even a hard shove or ground seam can't skip a rail.
+	var edge := track.outer_edge - 1.6
+	var nearest := track.nearest(global_position)
+	var forward := -global_basis.z
+	var reversing := current_speed < 0
+	if nearest.distance < edge:
+		# The lead pair can reach the rail well before the sled does.
+		var reach: float = -visual.dogs.back().position.z
+		if reversing or nearest.distance + reach < edge:
+			return
+		nearest = track.nearest(global_position + forward * reach)
+		if nearest.distance < edge:
+			return
+	else:
+		var offset := global_position - track.frame_at(nearest.progress).origin
+		offset.y = 0
+		global_position -= offset.normalized() * (nearest.distance - edge)
+	var frame := track.frame_at(nearest.progress)
+	var outward := frame.basis.x * signf((global_position - frame.origin).dot(frame.basis.x))
+	var heading := -frame.basis.z
+	heading.y = 0
+	heading = heading.normalized()
+	var travel := -forward if reversing else forward
+	var approach := travel.dot(outward)
+	if approach > 0:
+		# Steeper hits need a stronger inward deflection to clear the next bend.
+		if travel.dot(heading) < -0.1:
+			heading = -heading
+		var exit := (heading - outward * lerpf(0.4, 0.85, approach)).normalized()
+		rotation.y = Basis.looking_at(-exit if reversing else exit, Vector3.UP).get_euler().y
+		current_speed *= 1.0 - 0.55 * approach
+		drive_velocity = exit * absf(current_speed)
+		steering = 0
+	drive_velocity -= outward * maxf(0, drive_velocity.dot(outward))
+	impact_velocity -= outward * maxf(0, impact_velocity.dot(outward))
+	contact_velocity = drive_velocity + impact_velocity
+	velocity.x = contact_velocity.x
+	velocity.z = contact_velocity.z
 
 func _update_turbo(delta: float, active: bool, pressed: bool, can_start: bool) -> void:
 	if not active:

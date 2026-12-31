@@ -16,11 +16,12 @@ func _run() -> void:
 	settings.practice_run = true
 	settings.race_mode = 1
 	settings.difficulty = 2
-	settings.muted = false
 	var highest_span := 0.0
 	var most_climbing := 0.0
 	for course in range(RaceCatalog.COURSES.size()):
 		settings.set_option("course", course)
+		# Course selection reloads the player's saved mute preference.
+		settings.muted = false
 		var scene: Node3D = load("res://scenes/main/Main.tscn").instantiate()
 		root.add_child(scene)
 		current_scene = scene
@@ -50,6 +51,13 @@ func _run() -> void:
 		check(food.size() == 3 and race.items.pickups.size() - food.size() == 3, "three salmon and three bones on course %d" % course)
 		check(sound.music.stream == sound.layers and sound.layers.stream_count == 2 and sound.SCORES[course][0].loop and sound.SCORES[course][1].loop,
 			"course score has looping melody and drum layers")
+		var theme: String = ["alpine", "jungle", "candy", "city", "andes"][course]
+		var melody: AudioStream = sound.layers.get_sync_stream(0)
+		var drums: AudioStream = sound.layers.get_sync_stream(1)
+		check(melody.resource_path.ends_with("/music_%s.ogg" % theme) and drums.resource_path.ends_with("/music_%s_drive.ogg" % theme)
+			and sound.ambience.stream.resource_path.ends_with("/ambience_%s.ogg" % theme) and sound.ambience.stream.loop,
+			theme + " uses its own score, percussion and ambience")
+		check(melody.get_length() > 15 and is_equal_approx(melody.get_length(), drums.get_length()), theme + " stems loop together")
 		for racer in get_nodes_in_group("racers"):
 			racer.set_physics_process(false)
 			racer.collision_layer = 0

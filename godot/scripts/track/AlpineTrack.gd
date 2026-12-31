@@ -4,6 +4,9 @@ extends Node3D
 const SAMPLES := 320
 var half_width := 8.0
 var theme := 0
+var outer_edge: float:
+	get:
+		return half_width + RaceCatalog.FIRST_CUT_WIDTH + RaceCatalog.SECOND_CUT_WIDTH
 var course_name := "Alpine Valley"
 var mobile_detail := false
 var points := PackedVector3Array()
@@ -46,6 +49,7 @@ func _ready() -> void:
 	rng.seed = 2048
 	_build_path()
 	_build_ribbon()
+	_build_barriers()
 	_build_scenery()
 	_build_start()
 	var life := Node3D.new()
@@ -132,7 +136,8 @@ func _vertex(index: int, offset: float, rise: float) -> Vector3:
 
 func _build_ribbon() -> void:
 	# The flat six-metre first cut gives space to save a slide; deeper terrain tapers away.
-	var widths := [-40.0, -half_width - 14, -half_width - 6, -half_width, half_width, half_width + 6, half_width + 14, 40.0]
+	var first_edge := half_width + RaceCatalog.FIRST_CUT_WIDTH
+	var widths := [-40.0, -outer_edge, -first_edge, -half_width, half_width, first_edge, outer_edge, 40.0]
 	var heights := [-3.2, -0.4, 0.1, 0.0, 0.0, 0.1, -0.4, -3.2]
 	if theme == RaceCatalog.ANDES:
 		# Extend the flanks down to the valley floor, including below the summit.
@@ -170,6 +175,47 @@ func _build_ribbon() -> void:
 	floor_body.add_child(shape)
 	shape.position.y = -4
 
+func _build_barriers() -> void:
+	# Batch both continuous rails and their marker posts into one draw.
+	# SledController resolves contact against the same edge without seams between boxes.
+	var colors: Array[Color] = [navy.albedo_color, coral.albedo_color]
+	if theme == 1:
+		colors = [Color("#835431"), Color("#ffca56")]
+	elif theme == 2:
+		colors = [Color("#e14f84"), Color("#fff4d1")]
+	elif theme == 3:
+		colors = [Color("#344459"), Color("#ffc444")]
+	elif theme == RaceCatalog.ANDES:
+		colors = [Color("#148b92"), Color("#ffb625")]
+	var box := BoxMesh.new()
+	var material := StandardMaterial3D.new()
+	material.vertex_color_use_as_albedo = true
+	box.material = material
+	var rails := MultiMesh.new()
+	rails.transform_format = MultiMesh.TRANSFORM_3D
+	rails.use_colors = true
+	rails.mesh = box
+	rails.instance_count = 2 * (SAMPLES + SAMPLES / 2)
+	var index := 0
+	for side: float in [-1.0, 1.0]:
+		for i in range(SAMPLES):
+			var a := _vertex(i, side * outer_edge, -0.4)
+			var b := _vertex(i + 1, side * outer_edge, -0.4)
+			var along := Basis.looking_at(b - a, Vector3.UP)
+			var size := Vector3(0.32, 0.56, a.distance_to(b) + 0.08)
+			rails.set_instance_transform(index, Transform3D(along.scaled_local(size), (a + b) * 0.5 + Vector3.UP * 0.78))
+			rails.set_instance_color(index, colors[(i >> 1) % 2])
+			index += 1
+			if i % 2 == 0:
+				var upright := Basis(Vector3.UP, along.get_euler().y)
+				rails.set_instance_transform(index, Transform3D(upright.scaled_local(Vector3(0.42, 1.4, 0.42)), a + Vector3.UP * 0.5))
+				rails.set_instance_color(index, colors[0])
+				index += 1
+	var fence := MultiMeshInstance3D.new()
+	fence.name = "Guardrails"
+	fence.multimesh = rails
+	add_child(fence)
+
 func _build_scenery() -> void:
 	if theme == RaceCatalog.ANDES:
 		preload("res://scripts/track/AndesDecor.gd").build(self)
@@ -183,8 +229,8 @@ func _build_scenery() -> void:
 	for i in range(130 if mobile_detail else 260):
 		var frame := frame_at(rng.randf())
 		var side := -1.0 if rng.randf() < 0.5 else 1.0
-		var pos := frame.origin + frame.basis.x * rng.randf_range(17.0, 65.0) * side
-		if nearest(pos).distance < 14.0:
+		var pos := frame.origin + frame.basis.x * rng.randf_range(outer_edge + 4, 65.0) * side
+		if nearest(pos).distance < outer_edge + 4:
 			continue
 		pos.y = ground_height(pos)
 		_tree(pos, rng.randf_range(0.7, 1.5))
@@ -197,9 +243,10 @@ func _build_scenery() -> void:
 		AlpineArt.ellipsoid(self, pos + Vector3.UP * height * 0.7, Vector3(height * 0.48, height * 0.65, height * 0.48), snow)
 	for i in range(50):
 		var frame := frame_at(rng.randf())
-		var pos := frame.origin + frame.basis.x * rng.randf_range(12, 24) * (-1 if i % 2 == 0 else 1)
-		if nearest(pos).distance < 11:
+		var pos := frame.origin + frame.basis.x * rng.randf_range(outer_edge + 3, outer_edge + 12) * (-1 if i % 2 == 0 else 1)
+		if nearest(pos).distance < outer_edge + 3:
 			continue
+		pos.y = ground_height(pos)
 		var rock := AlpineArt.ellipsoid(self, pos, Vector3(3.5, 2, 3) * rng.randf_range(0.5, 1.5), bank)
 		rock.rotation.y = rng.randf() * TAU
 	# A frozen tarn in the central clearing.
@@ -212,7 +259,7 @@ func _build_scenery() -> void:
 			AlpineArt.cone(self, pos + Vector3.UP, 0.09, 2.0, wood, 0.09)
 			var flag := AlpineArt.box(self, pos + Vector3.UP * 1.65, Vector3(0.8, 0.4, 0.04), coral)
 			flag.rotation.y = frame.basis.get_euler().y
-	_cabin(Vector3(24, 0, 91), -0.2)
+	_cabin(Vector3(24, -1, 104), -0.2)
 	_cabin(Vector3(-6, -1, 101), 0.2)
 	# Wayfinding signs before the tighter sections.
 	for progress: float in [0.23, 0.52, 0.73]:
@@ -315,10 +362,11 @@ func ground_height(pos: Vector3) -> float:
 	var y := frame_at(near_point.progress).origin.y
 	if distance <= half_width:
 		return y
-	if distance <= half_width + 6:
-		return y + inverse_lerp(half_width, half_width + 6, distance) * 0.1
-	if distance <= half_width + 14:
-		return y + lerpf(0.1, -0.4, inverse_lerp(half_width + 6, half_width + 14, distance))
+	var first_edge := half_width + RaceCatalog.FIRST_CUT_WIDTH
+	if distance <= first_edge:
+		return y + inverse_lerp(half_width, first_edge, distance) * 0.1
+	if distance <= outer_edge:
+		return y + lerpf(0.1, -0.4, inverse_lerp(first_edge, outer_edge, distance))
 	if theme == RaceCatalog.ANDES:
-		return maxf(-3.5, lerpf(y - 0.4, -5, inverse_lerp(half_width + 14, 40, distance)))
-	return y + lerpf(-0.4, -3.2, inverse_lerp(half_width + 14, 40, distance))
+		return maxf(-3.5, lerpf(y - 0.4, -5, inverse_lerp(outer_edge, 40, distance)))
+	return y + lerpf(-0.4, -3.2, inverse_lerp(outer_edge, 40, distance))

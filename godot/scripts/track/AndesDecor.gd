@@ -34,8 +34,8 @@ static func build(track: Node3D) -> void:
 		for stripe in range(3):
 			AlpineArt.box(post, Vector3(side * 0.65, 2.82 - stripe * 0.28, 0),
 				Vector3(1.3, 0.28, 0.06), cloth[(i + stripe) % 3])
-		var rock_pos: Vector3 = pos + frame.basis.x * side * 12
-		if track.nearest(rock_pos).distance > track.half_width + 8:
+		var rock_pos: Vector3 = frame.origin + frame.basis.x * side * (track.outer_edge + 6)
+		if track.nearest(rock_pos).distance > track.outer_edge + 5:
 			rock_pos.y = track.ground_height(rock_pos) - 0.5
 			var rock := AlpineArt.cone(track, rock_pos, 4, 4 + i % 6, stone, 1.7)
 			rock.mesh.radial_segments = 6

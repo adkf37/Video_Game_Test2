@@ -1,6 +1,6 @@
 # Course building
 
-`godot/scripts/track/AlpineTrack.gd` generates Alpine Valley, Jungle Rush, Candy Kingdom and City Sprint from separate closed Catmull-Rom layouts sampled at 320 positions. Terrain, start line, recovery poses and minimap use the same spline.
+`godot/scripts/track/AlpineTrack.gd` generates all five courses from separate closed Catmull-Rom layouts sampled at 320 positions. Terrain, start line, recovery poses and minimap use the same spline.
 
 1. Edit the selected course's control points in `_build_path()`.
 2. Keep turns broad enough for a 25 m/s sled and neighboring sections well separated.
@@ -14,6 +14,8 @@
 `LapTracker.gd` samples signed route progress, arming at the first forward finish crossing. Completing the route earns laps. Reversing subtracts progress; sudden discontinuous jumps are rejected. Recovery rebases the sampler without adding travel.
 
 There are no narrow checkpoint gates. Leaving the road gradually lowers the speed limit through two cuts. Three completed circuits finish the race.
+
+`AlpineTrack.outer_edge` combines the current half-width and both cut widths. Guardrails follow this edge on every course. `SledController` checks the sled and the lead pair against it after movement. Run `tests/boundary_test.gd` to check both sides of all five courses.
 
 ## Scenery
 

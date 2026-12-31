@@ -63,9 +63,19 @@ Watch the roadside warning signs: bears and buses cross the trail, lemurs lob co
 
 Each track has an original looping score: a melody stem with bass and chords, plus a synchronised drum stem that swells with speed, boosting and the final lap, over a per-biome ambience bed. Effects have several variants and slight pitch shifts so they do not repeat. Crashes and coconuts layer CC0 impacts; menu clicks and dog barks and howls are CC0 recordings (see [credits](godot/assets/audio/CREDITS.md)). Your sled has quiet speed-reactive runner, drift-scrape and off-track crunch loops, and your dogs pant, bark, yip and howl, with pitch by breed and bigger choruses for bigger teams. Rivals are positional: their runners, boosts, bumps and throws pan and fade with distance. In two-player races each player's own sounds sit on their side of the stereo field. M mutes everything and **-** / **+** step the single shared volume in 10% increments; it is saved with your other preferences.
 
-There are **no missed checkpoint gates to return to**. Continue around the route: forward progress around the course validates laps. The first off-track cut is 6 m wide and slows you gently. The next 8 m progressively reduce your speed further. Boost is disabled off-track. Recovery uses the nearest trail point. Repeatedly reversing across the finish line cannot earn laps.
+The first 6 m off the trail slow you gently. The next 8 m slow you further. Boost is disabled off-track. On every course, guardrails at the outer edge of the second zone steer your team back toward the trail. You keep some speed and any Golden Bone you're carrying. There's no time penalty for hitting a rail. Manual recovery remains available for a three-second penalty.
+
+| Course | Music |
+|---|---|
+| Alpine Valley | Plucked melody and keys |
+| Jungle Rush | Syncopated mallets, flute and hand drums |
+| Candy Kingdom | Swing rhythm, arcade synth and bells |
+| City Sprint | 128 BPM electronic dance beat with a four-on-the-floor kick |
+| Andes Pass | Flute and plucked strings in 6/8 |
 
 ## Racing rules
+
+You can complete laps without passing through narrow gates. Repeatedly reversing across the finish line cannot earn laps.
 
 Juniper, Kodiak and Mika steer, brake for corners, choose passing lanes and boost on straights using the shared sled physics. There is no pace rubber-banding. Stuck rivals recover to the nearest trail point.
 
@@ -79,7 +89,7 @@ NPC target cruising pace is 25% higher across Easy, Medium and Hard, with shorte
 .\tools\test_game.ps1 -GodotPath 'C:\path\to\Godot_console.exe'
 ```
 
-The runner imports the project, checks race states, continuous laps, off-track penalties, customization, saves, physical collisions and Golden Bone pickups/throws, plus separate player inputs, cameras, pause, recovery and finish order. It drives three laps in solo and local two-player modes on every course and runs NPC races at all twelve course/difficulty combinations. Tests do not overwrite player records.
+The runner imports the project and checks race states, continuous laps, off-track returns, guardrails, course audio, customization, saves, physical collisions and Golden Bone pickups/throws, plus separate player inputs, cameras, pause, recovery and finish order. It drives three laps in solo and local two-player modes on every course and runs NPC races at all fifteen course/difficulty combinations. Tests do not overwrite player records.
 
 Generate previews with:
 

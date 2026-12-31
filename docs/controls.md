@@ -26,7 +26,7 @@ There are only three bones per track; drive within 1.9375 m to collect one. Watc
 
 The first forward finish-line crossing arms lap tracking. Complete the route and cross forward again to earn a lap. Missed markers never require turning back.
 
-The first off-track cut is 6 m wide, with a gradual, mild slowdown. Over the next 8 m, the second cut slows you further. Boost is disabled in both cuts. Recovery returns to the nearest trail point, clears momentum and adds three seconds to that player's personal time without awarding skipped progress.
+The first off-track cut is 6 m wide, with a gradual, mild slowdown. Over the next 8 m, the second cut slows you further. Boost is disabled in both cuts. Guardrails at the outer edge of the second cut deflect you back toward the trail on all five courses without pausing or adding time. Manual recovery clears momentum and adds three seconds to that player's personal time without awarding skipped progress.
 
 In local duels, a finished player stops driving while the other keeps racing. Results appear after both finish. Each player has their own lap counter, clock, boost, bone inventory and camera. Pause freezes both. Duels do not overwrite solo records.
 
